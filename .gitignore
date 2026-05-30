@@ -1,0 +1,27 @@
+# Secrets and local machine settings
+config.json
+*/config.json
+
+# Bundled runtimes and external tools
+python/
+*/python/
+platform-tools/
+*/platform-tools/
+release/
+
+# Build outputs and archives
+build/
+dist/
+standalone/
+__pycache__/
+*/__pycache__/
+*.pyc
+*.pyo
+*.zip
+*.exe
+
+# Local packaged copies
+NPCChatControl-portable/
+NPCChatControl_FINAL_FIXED/
+NPCChatControl_FIXED_20260530/
+NPCChatControl_小白整包/
