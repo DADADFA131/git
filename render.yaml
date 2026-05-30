@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: oa-system
+    env: python
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: gunicorn backend.app:app --bind 0.0.0.0:$PORT
+    envVars:
+      - key: OA_SECRET_KEY
+        generateValue: true
+      - key: OA_IMPORT_SECRET
+        generateValue: true
+      - key: OA_ADMIN_USERNAME
+        value: admin
+      - key: OA_ADMIN_PASSWORD
+        value: change-this-password

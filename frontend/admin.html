@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OA 管理端</title>
+    <style>
+        * { box-sizing: border-box; }
+        :root {
+            --bg: #f4f6f9;
+            --panel: #ffffff;
+            --line: #e3e8ef;
+            --text: #182033;
+            --muted: #667085;
+            --primary: #1d5fd1;
+            --success: #0f7a54;
+            --danger: #bf3d35;
+            --shadow: 0 16px 36px rgba(30, 41, 59, 0.07);
+        }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            font-family: "Microsoft YaHei", Arial, sans-serif;
+        }
+        button, input, textarea { font: inherit; }
+        .page {
+            width: min(1280px, calc(100% - 28px));
+            margin: 0 auto;
+            padding: 24px 0 36px;
+        }
+        .topbar {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        h1, h2, p { margin: 0; }
+        h1 { font-size: 26px; font-weight: 900; }
+        .subtitle { margin-top: 8px; color: var(--muted); font-size: 14px; }
+        .panel, .form-panel, .login-card {
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: var(--panel);
+            box-shadow: var(--shadow);
+        }
+        .login-shell {
+            min-height: calc(100vh - 80px);
+            display: grid;
+            place-items: center;
+        }
+        .login-card {
+            width: min(420px, 100%);
+            padding: 22px;
+        }
+        .login-card h1 { font-size: 24px; }
+        button, .button-link {
+            min-height: 40px;
+            border: 1px solid var(--primary);
+            border-radius: 8px;
+            background: var(--primary);
+            color: #fff;
+            padding: 0 13px;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+        }
+        .ghost-button {
+            border-color: #ccd5e1;
+            background: #fff;
+            color: #344054;
+        }
+        .danger-button {
+            border-color: var(--danger);
+            background: var(--danger);
+        }
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 14px;
+            border-bottom: 1px solid var(--line);
+            background: #fbfcff;
+        }
+        .tab-button {
+            min-height: 38px;
+            border-color: #ccd5e1;
+            background: #fff;
+            color: #344054;
+        }
+        .tab-button.active {
+            border-color: var(--primary);
+            background: var(--primary);
+            color: #fff;
+        }
+        .panel-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            border-bottom: 1px solid var(--line);
+        }
+        .panel-title { font-size: 17px; font-weight: 900; }
+        input, textarea {
+            width: 100%;
+            border: 1px solid #cfd8e3;
+            border-radius: 8px;
+            background: #fff;
+            color: var(--text);
+            padding: 10px 11px;
+            outline: none;
+            font-size: 14px;
+        }
+        textarea { min-height: 76px; resize: vertical; }
+        input:focus, textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(29, 95, 209, 0.12);
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            padding: 16px;
+        }
+        .form-field label {
+            display: block;
+            margin-bottom: 6px;
+            color: #344054;
+            font-size: 13px;
+            font-weight: 800;
+        }
+        .form-field.wide { grid-column: span 2; }
+        .form-field.full { grid-column: 1 / -1; }
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            padding: 0 16px 16px;
+        }
+        .login-actions {
+            display: grid;
+            gap: 10px;
+            margin-top: 14px;
+        }
+        .message {
+            color: var(--success);
+            font-size: 13px;
+            font-weight: 800;
+        }
+        .message.error { color: var(--danger); }
+        .section-gap { margin-top: 14px; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 1040px; }
+        th, td {
+            padding: 13px 15px;
+            border-bottom: 1px solid var(--line);
+            text-align: left;
+            font-size: 14px;
+            vertical-align: top;
+        }
+        th {
+            color: var(--muted);
+            background: #fbfcff;
+            font-size: 12px;
+            font-weight: 900;
+        }
+        tr:last-child td { border-bottom: 0; }
+        .employee-name { font-weight: 900; }
+        .employee-id, .small-text { margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+        .money { color: #b42318; font-weight: 900; }
+        .positive { color: var(--success); }
+        .negative { color: var(--danger); }
+        .record-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .status { padding: 28px 16px; color: var(--muted); text-align: center; }
+        .status.error { color: var(--danger); }
+        .hidden { display: none; }
+        @media (max-width: 1040px) {
+            .form-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 640px) {
+            .page { width: min(100% - 20px, 1280px); padding-top: 18px; }
+            .topbar, .panel-head { flex-direction: column; align-items: flex-start; }
+            .form-grid { grid-template-columns: 1fr; }
+            .form-field.wide { grid-column: auto; }
+            .tabs { display: grid; grid-template-columns: 1fr; }
+            button, .button-link { width: 100%; }
+            .record-actions, .form-actions { flex-direction: column; align-items: stretch; }
+        }
+    </style>
+</head>
+<body>
+    <section id="loginView" class="login-shell hidden">
+        <form id="loginForm" class="login-card">
+            <h1>OA 管理端登录</h1>
+            <p class="subtitle">员工展示页没有编辑权限，只有管理员登录后才能维护记录。</p>
+            <div class="form-field section-gap">
+                <label for="usernameInput">账号</label>
+                <input id="usernameInput" name="username" type="text" autocomplete="username" required value="admin">
+            </div>
+            <div class="form-field section-gap">
+                <label for="passwordInput">密码</label>
+                <input id="passwordInput" name="password" type="password" autocomplete="current-password" required placeholder="请输入管理员密码">
+            </div>
+            <div class="login-actions">
+                <button type="submit">登录管理端</button>
+                <a class="button-link ghost-button" href="/">返回员工展示页</a>
+                <div id="loginMessage" class="message error"></div>
+            </div>
+        </form>
+    </section>
+
+    <main id="adminView" class="page hidden">
+        <header class="topbar">
+            <div>
+                <h1>OA 管理端</h1>
+                <p id="adminSubtitle" class="subtitle">已登录管理员，可维护玩家充值、奖励、乐捐/扣款记录。</p>
+            </div>
+            <div class="record-actions">
+                <a class="button-link ghost-button" href="/" target="_blank">打开展示页</a>
+                <button id="logoutButton" class="ghost-button" type="button">退出登录</button>
+            </div>
+        </header>
+
+        <section class="form-panel">
+            <div class="panel-head">
+                <h2 class="panel-title" id="formTitle">新增玩家充值</h2>
+                <div id="formMessage" class="message"></div>
+            </div>
+            <nav class="tabs" aria-label="录入类型">
+                <button class="tab-button active" type="button" data-form-type="recharge">玩家充值</button>
+                <button class="tab-button" type="button" data-form-type="reward">奖励内容</button>
+                <button class="tab-button" type="button" data-form-type="penalty">乐捐/扣款</button>
+            </nav>
+            <form id="recordForm">
+                <div id="formFields" class="form-grid"></div>
+                <div class="form-actions">
+                    <button id="saveButton" type="submit">保存记录</button>
+                    <button id="cancelEditButton" class="ghost-button hidden" type="button">取消编辑</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="panel section-gap">
+            <div class="panel-head">
+                <h2 class="panel-title">已录入记录</h2>
+                <button id="refreshRecordsButton" class="ghost-button" type="button">刷新列表</button>
+            </div>
+            <div id="recordsArea"><div class="status">正在加载记录...</div></div>
+        </section>
+    </main>
+
+    <script>
+        const loginView = document.getElementById("loginView");
+        const adminView = document.getElementById("adminView");
+        const loginForm = document.getElementById("loginForm");
+        const loginMessage = document.getElementById("loginMessage");
+        const logoutButton = document.getElementById("logoutButton");
+        const adminSubtitle = document.getElementById("adminSubtitle");
+        const formTabs = document.querySelectorAll("[data-form-type]");
+        const formTitle = document.getElementById("formTitle");
+        const formMessage = document.getElementById("formMessage");
+        const formFields = document.getElementById("formFields");
+        const recordForm = document.getElementById("recordForm");
+        const cancelEditButton = document.getElementById("cancelEditButton");
+        const refreshRecordsButton = document.getElementById("refreshRecordsButton");
+        const recordsArea = document.getElementById("recordsArea");
+        let formType = "recharge";
+        let editing = null;
+
+        const formConfig = {
+            recharge: {
+                title: "玩家充值",
+                endpoint: "/api/player-recharges",
+                fields: [
+                    ["player_name", "玩家角色名", "text", true],
+                    ["server_name", "区服", "text", true],
+                    ["employee_id", "归属员工ID", "text", true],
+                    ["employee_name", "归属员工姓名", "text", true],
+                    ["amount", "充值金额", "number", true],
+                    ["occurred_at", "充值时间", "datetime-local", true],
+                    ["remark", "备注", "textarea", false, "full"]
+                ]
+            },
+            reward: {
+                title: "奖励内容",
+                endpoint: "/api/rewards",
+                fields: [
+                    ["employee_id", "员工ID", "text", true],
+                    ["employee_name", "员工姓名", "text", true],
+                    ["amount", "奖励金额", "number", true],
+                    ["player", "关联玩家", "text", false],
+                    ["reason", "奖励内容", "text", true, "wide"],
+                    ["occurred_at", "发生时间", "datetime-local", true],
+                    ["remark", "备注", "textarea", false, "full"]
+                ]
+            },
+            penalty: {
+                title: "乐捐/扣款内容",
+                endpoint: "/api/penalties",
+                fields: [
+                    ["employee_id", "员工ID", "text", true],
+                    ["employee_name", "员工姓名", "text", true],
+                    ["amount", "扣款金额", "number", true],
+                    ["behavior", "乐捐/扣款内容", "text", true, "wide"],
+                    ["reason", "原因", "text", false, "wide"],
+                    ["occurred_at", "发生时间", "datetime-local", true],
+                    ["remark", "备注", "textarea", false, "full"]
+                ]
+            }
+        };
+
+        function escapeHtml(value) {
+            return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+            }[char]));
+        }
+        function formatAmount(amount) {
+            return Number(amount || 0).toLocaleString("zh-CN", {
+                useGrouping: false, minimumFractionDigits: 0, maximumFractionDigits: 2
+            });
+        }
+        function toDateTimeLocal(value) {
+            if (!value) return "";
+            return String(value).replace(" ", "T").slice(0, 16);
+        }
+        function nowLocalInput() {
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            return now.toISOString().slice(0, 16);
+        }
+        function setMessage(text, isError = false) {
+            formMessage.textContent = text;
+            formMessage.classList.toggle("error", isError);
+        }
+        function showLogin(message = "") {
+            adminView.classList.add("hidden");
+            loginView.classList.remove("hidden");
+            loginMessage.textContent = message;
+        }
+        function showAdmin(user) {
+            loginView.classList.add("hidden");
+            adminView.classList.remove("hidden");
+            adminSubtitle.textContent = `已登录：${user.username}（${user.role || "admin"}）`;
+            renderForm();
+            loadRecords();
+        }
+        async function apiFetch(url, options = {}) {
+            const response = await fetch(url, {
+                credentials: "same-origin",
+                ...options,
+                headers: {
+                    ...(options.headers || {}),
+                },
+            });
+            const result = await response.json();
+            if (response.status === 401) {
+                showLogin("登录已失效，请重新登录。");
+                throw new Error(result.message || "请先登录管理端");
+            }
+            return { response, result };
+        }
+        async function checkLogin() {
+            try {
+                const { result } = await apiFetch("/api/auth/me");
+                if (result.code === 200) {
+                    showAdmin(result.data);
+                    return;
+                }
+                showLogin();
+            } catch {
+                showLogin();
+            }
+        }
+        function renderForm(record = {}) {
+            const config = formConfig[formType];
+            formTitle.textContent = `${editing ? "编辑" : "新增"}${config.title}`;
+            formTabs.forEach((button) => button.classList.toggle("active", button.dataset.formType === formType));
+            cancelEditButton.classList.toggle("hidden", !editing);
+            formFields.innerHTML = config.fields.map(([name, label, inputType, required, span]) => {
+                const value = name === "occurred_at" ? toDateTimeLocal(record[name]) || nowLocalInput() : record[name] || "";
+                const common = `id="field_${name}" name="${name}" ${required ? "required" : ""}`;
+                const field = inputType === "textarea"
+                    ? `<textarea ${common}>${escapeHtml(value)}</textarea>`
+                    : `<input ${common} type="${inputType}" value="${escapeHtml(value)}" ${inputType === "number" ? 'min="0" step="0.01"' : ""}>`;
+                return `<div class="form-field ${span || ""}"><label for="field_${name}">${label}</label>${field}</div>`;
+            }).join("");
+        }
+        function getFormPayload() {
+            const payload = {};
+            const formData = new FormData(recordForm);
+            for (const [key, value] of formData.entries()) payload[key] = value.trim();
+            return payload;
+        }
+        async function saveRecord(event) {
+            event.preventDefault();
+            const config = formConfig[formType];
+            const url = editing ? `${config.endpoint}/${encodeURIComponent(editing.id)}` : config.endpoint;
+            const { result } = await apiFetch(url, {
+                method: editing ? "PUT" : "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(getFormPayload())
+            });
+            if (result.code !== 200) {
+                setMessage(result.message || "保存失败", true);
+                return;
+            }
+            setMessage("保存成功");
+            editing = null;
+            renderForm();
+            await loadRecords();
+        }
+        async function deleteRecord(type, id) {
+            if (!confirm("确定删除这条记录吗？")) return;
+            const endpoint = formConfig[type].endpoint;
+            const { result } = await apiFetch(`${endpoint}/${encodeURIComponent(id)}`, { method: "DELETE" });
+            if (result.code !== 200) {
+                setMessage(result.message || "删除失败", true);
+                return;
+            }
+            setMessage("删除成功");
+            await loadRecords();
+        }
+        function startEdit(type, record) {
+            if (!record) return;
+            formType = type;
+            editing = record;
+            setMessage("");
+            renderForm(record);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        function renderManageTables(data) {
+            const rechargeRows = (data.player_recharges || []).map((item) => `
+                <tr>
+                    <td><div class="employee-name">${escapeHtml(item.player_name)}</div><div class="employee-id">${escapeHtml(item.server_name || "-")}</div></td>
+                    <td class="money">¥ ${formatAmount(item.amount)}</td>
+                    <td><div class="employee-name">${escapeHtml(item.employee_name || "-")}</div><div class="employee-id">${escapeHtml(item.employee_id || "-")}</div></td>
+                    <td>${escapeHtml(item.occurred_at || "-")}</td>
+                    <td>${escapeHtml(item.remark || "-")}</td>
+                    <td><div class="record-actions"><button class="ghost-button" type="button" data-edit-type="recharge" data-id="${escapeHtml(item.id)}">编辑</button><button class="danger-button" type="button" data-delete-type="recharge" data-id="${escapeHtml(item.id)}">删除</button></div></td>
+                </tr>`).join("");
+            const rewardRows = (data.rewards || []).map((item) => `
+                <tr>
+                    <td><div class="employee-name">${escapeHtml(item.employee_name || "-")}</div><div class="employee-id">${escapeHtml(item.employee_id || "-")}</div></td>
+                    <td class="positive">¥ ${formatAmount(item.amount)}</td>
+                    <td>${escapeHtml(item.reason || "-")}</td>
+                    <td>${escapeHtml(item.player || "-")}</td>
+                    <td>${escapeHtml(item.occurred_at || "-")}</td>
+                    <td><div class="record-actions"><button class="ghost-button" type="button" data-edit-type="reward" data-id="${escapeHtml(item.id)}">编辑</button><button class="danger-button" type="button" data-delete-type="reward" data-id="${escapeHtml(item.id)}">删除</button></div></td>
+                </tr>`).join("");
+            const penaltyRows = (data.penalties || []).map((item) => `
+                <tr>
+                    <td><div class="employee-name">${escapeHtml(item.employee_name || "-")}</div><div class="employee-id">${escapeHtml(item.employee_id || "-")}</div></td>
+                    <td class="negative">¥ ${formatAmount(item.amount)}</td>
+                    <td>${escapeHtml(item.behavior || "-")}</td>
+                    <td>${escapeHtml(item.reason || "-")}</td>
+                    <td>${escapeHtml(item.occurred_at || "-")}</td>
+                    <td><div class="record-actions"><button class="ghost-button" type="button" data-edit-type="penalty" data-id="${escapeHtml(item.id)}">编辑</button><button class="danger-button" type="button" data-delete-type="penalty" data-id="${escapeHtml(item.id)}">删除</button></div></td>
+                </tr>`).join("");
+
+            recordsArea.innerHTML = `
+                <div class="table-wrap"><table>
+                    <thead><tr><th>玩家</th><th>金额</th><th>归属员工</th><th>充值时间</th><th>备注</th><th>操作</th></tr></thead>
+                    <tbody>${rechargeRows || '<tr><td colspan="6" class="status">暂无玩家充值记录</td></tr>'}</tbody>
+                </table></div>
+                <div class="table-wrap section-gap"><table>
+                    <thead><tr><th>员工</th><th>奖励金额</th><th>奖励内容</th><th>关联玩家</th><th>发生时间</th><th>操作</th></tr></thead>
+                    <tbody>${rewardRows || '<tr><td colspan="6" class="status">暂无奖励记录</td></tr>'}</tbody>
+                </table></div>
+                <div class="table-wrap section-gap"><table>
+                    <thead><tr><th>员工</th><th>扣款金额</th><th>乐捐/扣款内容</th><th>原因</th><th>发生时间</th><th>操作</th></tr></thead>
+                    <tbody>${penaltyRows || '<tr><td colspan="6" class="status">暂无乐捐/扣款记录</td></tr>'}</tbody>
+                </table></div>`;
+
+            recordsArea.querySelectorAll("[data-edit-type]").forEach((button) => {
+                button.addEventListener("click", () => {
+                    const type = button.dataset.editType;
+                    const key = type === "recharge" ? "player_recharges" : (type === "penalty" ? "penalties" : "rewards");
+                    startEdit(type, (data[key] || []).find((item) => item.id === button.dataset.id));
+                });
+            });
+            recordsArea.querySelectorAll("[data-delete-type]").forEach((button) => {
+                button.addEventListener("click", () => deleteRecord(button.dataset.deleteType, button.dataset.id));
+            });
+        }
+        async function loadRecords() {
+            recordsArea.innerHTML = '<div class="status">正在加载记录...</div>';
+            const { result } = await apiFetch("/api/admin/records");
+            if (result.code !== 200) {
+                recordsArea.innerHTML = `<div class="status error">${escapeHtml(result.message || "加载失败")}</div>`;
+                return;
+            }
+            renderManageTables(result.data || {});
+        }
+
+        loginForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            loginMessage.textContent = "";
+            const formData = new FormData(loginForm);
+            const response = await fetch("/api/auth/login", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    username: String(formData.get("username") || "").trim(),
+                    password: String(formData.get("password") || ""),
+                }),
+            });
+            const result = await response.json();
+            if (result.code !== 200) {
+                loginMessage.textContent = result.message || "登录失败";
+                return;
+            }
+            showAdmin(result.data);
+        });
+        logoutButton.addEventListener("click", async () => {
+            await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+            showLogin("已退出登录。");
+        });
+        formTabs.forEach((button) => button.addEventListener("click", () => {
+            formType = button.dataset.formType;
+            editing = null;
+            setMessage("");
+            renderForm();
+        }));
+        recordForm.addEventListener("submit", saveRecord);
+        cancelEditButton.addEventListener("click", () => { editing = null; setMessage(""); renderForm(); });
+        refreshRecordsButton.addEventListener("click", loadRecords);
+        checkLogin();
+    </script>
+</body>
+</html>
