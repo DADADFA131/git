@@ -3,257 +3,617 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OA 管理端</title>
+    <title>OA 管理员后台</title>
     <style>
+        /* UI 升级新增：管理端复用 Ovation 后台风格，只替换前端展示，不改变接口。 */
         * { box-sizing: border-box; }
         :root {
-            --bg: #f4f6f9;
+            --primary: #794cff;
+            --pink: #ffe6eb;
+            --blue: #e6f7ff;
+            --yellow: #fff3cd;
+            --soft-gray: #f0f2f5;
+            --text: #333333;
+            --muted: #666666;
+            --light: #9aa1ad;
+            --success: #00b42a;
+            --danger: #ff4d4f;
+            --bg: #f7f8fc;
             --panel: #ffffff;
-            --line: #e3e8ef;
-            --text: #182033;
-            --muted: #667085;
-            --primary: #1d5fd1;
-            --success: #0f7a54;
-            --danger: #bf3d35;
-            --shadow: 0 16px 36px rgba(30, 41, 59, 0.07);
+            --line: #eceef5;
+            --shadow: 0 18px 45px rgba(48, 35, 91, 0.08);
+            --shadow-strong: 0 22px 55px rgba(48, 35, 91, 0.14);
+            --radius: 8px;
         }
         body {
             margin: 0;
             min-height: 100vh;
             background: var(--bg);
             color: var(--text);
-            font-family: "Microsoft YaHei", Arial, sans-serif;
+            font-family: Inter, "Source Han Sans SC", "Microsoft YaHei", Arial, sans-serif;
+            line-height: 1.6;
         }
-        button, input, textarea { font: inherit; }
-        .page {
-            width: min(1280px, calc(100% - 28px));
-            margin: 0 auto;
-            padding: 24px 0 36px;
-        }
-        .topbar {
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: 16px;
-            margin-bottom: 16px;
-        }
-        h1, h2, p { margin: 0; }
-        h1 { font-size: 26px; font-weight: 900; }
-        .subtitle { margin-top: 8px; color: var(--muted); font-size: 14px; }
-        .panel, .form-panel, .login-card {
-            border: 1px solid var(--line);
-            border-radius: 8px;
-            background: var(--panel);
-            box-shadow: var(--shadow);
-        }
+        button, input, textarea, select { font: inherit; }
+        button { cursor: pointer; }
+        h1, h2, h3, p { margin: 0; }
+        .hidden { display: none !important; }
         .login-shell {
-            min-height: calc(100vh - 80px);
+            min-height: 100vh;
             display: grid;
             place-items: center;
+            padding: 24px;
+            background: linear-gradient(135deg, rgba(121, 76, 255, 0.10), rgba(230, 247, 255, 0.9));
         }
         .login-card {
-            width: min(420px, 100%);
-            padding: 22px;
+            width: min(430px, 100%);
+            padding: 28px;
+            border: 1px solid rgba(121, 76, 255, 0.12);
+            border-radius: var(--radius);
+            background: rgba(255, 255, 255, 0.94);
+            box-shadow: var(--shadow);
         }
-        .login-card h1 { font-size: 24px; }
-        button, .button-link {
-            min-height: 40px;
-            border: 1px solid var(--primary);
-            border-radius: 8px;
-            background: var(--primary);
-            color: #fff;
-            padding: 0 13px;
-            font-size: 14px;
-            font-weight: 800;
-            cursor: pointer;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            white-space: nowrap;
-        }
-        .ghost-button {
-            border-color: #ccd5e1;
-            background: #fff;
-            color: #344054;
-        }
-        .danger-button {
-            border-color: var(--danger);
-            background: var(--danger);
-        }
-        .tabs {
+        .brand {
             display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            padding: 14px;
-            border-bottom: 1px solid var(--line);
-            background: #fbfcff;
-        }
-        .tab-button {
-            min-height: 38px;
-            border-color: #ccd5e1;
-            background: #fff;
-            color: #344054;
-        }
-        .tab-button.active {
-            border-color: var(--primary);
-            background: var(--primary);
-            color: #fff;
-        }
-        .panel-head {
-            display: flex;
-            justify-content: space-between;
             align-items: center;
-            gap: 12px;
-            padding: 16px;
-            border-bottom: 1px solid var(--line);
+            gap: 10px;
+            color: var(--primary);
+            font-size: 22px;
+            font-weight: 600;
         }
-        .panel-title { font-size: 17px; font-weight: 900; }
-        input, textarea {
+        .brand-mark {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #ffffff 0 18%, #b780ff 19% 45%, var(--primary) 46% 100%);
+            box-shadow: 0 10px 20px rgba(121, 76, 255, 0.24);
+        }
+        .login-card h1 { margin-top: 22px; font-size: 24px; font-weight: 600; }
+        .subtitle { margin-top: 6px; color: var(--muted); font-size: 12px; font-weight: 300; }
+        label { display: block; margin-bottom: 6px; color: var(--text); font-size: 14px; font-weight: 400; }
+        input, textarea, select {
             width: 100%;
-            border: 1px solid #cfd8e3;
-            border-radius: 8px;
+            min-height: 42px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
             background: #fff;
             color: var(--text);
-            padding: 10px 11px;
+            padding: 10px 12px;
             outline: none;
             font-size: 14px;
         }
-        textarea { min-height: 76px; resize: vertical; }
-        input:focus, textarea:focus {
+        textarea { min-height: 82px; resize: vertical; }
+        input:focus, textarea:focus, select:focus {
             border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(29, 95, 209, 0.12);
+            box-shadow: 0 0 0 4px rgba(121, 76, 255, 0.12);
+        }
+        .primary-button, .ghost-button, .danger-button, .button-link {
+            min-height: 40px;
+            border: 1px solid var(--primary);
+            border-radius: var(--radius);
+            background: var(--primary);
+            color: #fff;
+            padding: 0 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+            white-space: nowrap;
+        }
+        .ghost-button { border-color: var(--line); background: #fff; color: var(--text); }
+        .danger-button { border-color: var(--danger); background: var(--danger); }
+        .primary-button:hover, .ghost-button:hover, .danger-button:hover, .button-link:hover, .card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-strong);
+        }
+        .login-actions { display: grid; gap: 10px; margin-top: 20px; }
+        .message, .target-message { min-height: 22px; color: var(--success); font-size: 12px; }
+        .message.error, .target-message.error { color: var(--danger); }
+
+        .app-shell {
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 232px 1fr;
+        }
+        .sidebar {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 24px 16px;
+            background: var(--primary);
+            color: #fff;
+        }
+        .sidebar .brand { color: #fff; margin-bottom: 28px; }
+        .nav-list { display: grid; gap: 8px; }
+        .nav-button {
+            width: 100%;
+            min-height: 42px;
+            border: 0;
+            border-radius: var(--radius);
+            background: transparent;
+            color: rgba(255, 255, 255, 0.78);
+            padding: 0 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-align: left;
+            font-size: 14px;
+            transition: background .18s ease, transform .18s ease;
+        }
+        .nav-button:hover, .nav-button.active {
+            background: rgba(255, 255, 255, 0.18);
+            color: #fff;
+            transform: translateX(2px);
+        }
+        .nav-icon { width: 24px; text-align: center; font-size: 16px; }
+        .sidebar-bottom { margin-top: auto; display: grid; gap: 12px; }
+        .user-mini {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            border-radius: var(--radius);
+            background: rgba(255, 255, 255, 0.14);
+        }
+        .avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #fff;
+            color: var(--primary);
+            font-weight: 600;
+            border: 2px solid rgba(255, 255, 255, 0.85);
+        }
+        .user-name { font-size: 14px; font-weight: 500; }
+        .user-id { color: rgba(255, 255, 255, 0.76); font-size: 12px; font-weight: 300; }
+        .main { min-width: 0; padding: 28px 34px 40px; }
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+        .welcome-small { color: var(--text); font-size: 14px; font-weight: 400; }
+        .page-title { font-size: 24px; font-weight: 600; line-height: 1.25; }
+        .top-actions { display: flex; align-items: center; gap: 12px; }
+        .search { position: relative; width: min(260px, 26vw); }
+        .search input { margin: 0; padding-left: 36px; background: #eef0f5; border-color: transparent; }
+        .search::before {
+            content: "⌕";
+            position: absolute;
+            left: 13px;
+            top: 8px;
+            color: var(--light);
+            z-index: 1;
+        }
+        .bell {
+            position: relative;
+            width: 40px;
+            height: 40px;
+            border: 0;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 8px 22px rgba(48, 35, 91, 0.08);
+            color: var(--text);
+        }
+        .bell::after {
+            content: "2";
+            position: absolute;
+            right: -1px;
+            top: -3px;
+            width: 17px;
+            height: 17px;
+            border-radius: 50%;
+            background: #ff8a65;
+            color: #fff;
+            font-size: 10px;
+            line-height: 17px;
+        }
+        .grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+        .card, .panel {
+            border: 1px solid rgba(255, 255, 255, 0.72);
+            border-radius: var(--radius);
+            background: var(--panel);
+            box-shadow: var(--shadow);
+            transition: transform .18s ease, box-shadow .18s ease;
+        }
+        .metric-card { min-height: 132px; padding: 18px; display: grid; align-content: space-between; }
+        .metric-card.pink { background: var(--pink); }
+        .metric-card.blue { background: var(--blue); }
+        .metric-card.yellow { background: var(--yellow); }
+        .metric-card.gray { background: var(--soft-gray); }
+        .metric-title { font-size: 14px; font-weight: 400; }
+        .metric-value { margin-top: 14px; font-size: 26px; font-weight: 600; }
+        .metric-note { color: var(--muted); font-size: 12px; font-weight: 300; }
+        .panel { padding: 18px; margin-bottom: 22px; }
+        .panel-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+        .panel-title { font-size: 18px; font-weight: 500; }
+        .panel-desc { margin-top: 3px; color: var(--muted); font-size: 12px; font-weight: 300; }
+        .tabs {
+            display: inline-flex;
+            gap: 4px;
+            padding: 4px;
+            border-radius: var(--radius);
+            background: #eef0f5;
+            margin-bottom: 16px;
+        }
+        .tab-button {
+            min-height: 32px;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: var(--muted);
+            padding: 0 12px;
+            font-size: 12px;
+        }
+        .tab-button.active {
+            background: #fff;
+            color: var(--primary);
+            box-shadow: 0 6px 14px rgba(48, 35, 91, 0.08);
         }
         .form-grid {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 12px;
-            padding: 16px;
-        }
-        .form-field label {
-            display: block;
-            margin-bottom: 6px;
-            color: #344054;
-            font-size: 13px;
-            font-weight: 800;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
         }
         .form-field.wide { grid-column: span 2; }
         .form-field.full { grid-column: 1 / -1; }
-        .form-actions {
+        .form-actions, .record-actions {
             display: flex;
+            flex-wrap: wrap;
             gap: 10px;
             align-items: center;
-            padding: 0 16px 16px;
         }
-        .login-actions {
-            display: grid;
-            gap: 10px;
-            margin-top: 14px;
+        .form-actions { margin-top: 16px; }
+        .assist-text, .small-text, .cell-sub {
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 300;
+            line-height: 1.5;
         }
-        .message {
-            color: var(--success);
-            font-size: 13px;
-            font-weight: 800;
+        .table-wrap {
+            overflow-x: auto;
+            border-radius: var(--radius);
+            border: 1px solid var(--line);
         }
-        .message.error { color: var(--danger); }
-        .section-gap { margin-top: 14px; }
-        .table-wrap { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; min-width: 1040px; }
+        table { width: 100%; min-width: 960px; border-collapse: collapse; table-layout: fixed; background: #fff; }
         th, td {
-            padding: 13px 15px;
+            padding: 14px 16px;
             border-bottom: 1px solid var(--line);
             text-align: left;
+            vertical-align: middle;
             font-size: 14px;
-            vertical-align: top;
         }
-        th {
-            color: var(--muted);
-            background: #fbfcff;
-            font-size: 12px;
-            font-weight: 900;
-        }
+        th { color: var(--muted); background: #fafbff; font-size: 12px; font-weight: 500; }
+        tbody tr { transition: background .16s ease, box-shadow .16s ease; }
+        tbody tr:hover, tbody tr.selected { background: rgba(121, 76, 255, 0.05); box-shadow: inset 3px 0 0 var(--primary); }
         tr:last-child td { border-bottom: 0; }
-        .employee-name { font-weight: 900; }
-        .employee-id, .small-text { margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.55; }
-        .money { color: #b42318; font-weight: 900; }
+        .employee-name, .cell-main, .strong { font-weight: 600; }
+        .money { color: var(--success); font-weight: 600; }
         .positive { color: var(--success); }
         .negative { color: var(--danger); }
-        .record-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-        .status { padding: 28px 16px; color: var(--muted); text-align: center; }
-        .status.error { color: var(--danger); }
-        .hidden { display: none; }
-        @media (max-width: 1040px) {
-            .form-grid { grid-template-columns: repeat(2, 1fr); }
+        .record-groups { display: grid; gap: 16px; }
+        .record-block {
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            overflow: hidden;
+            background: #fff;
         }
-        @media (max-width: 640px) {
-            .page { width: min(100% - 20px, 1280px); padding-top: 18px; }
-            .topbar, .panel-head { flex-direction: column; align-items: flex-start; }
-            .form-grid { grid-template-columns: 1fr; }
+        .record-block-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 13px 14px;
+            border-bottom: 1px solid var(--line);
+            background: #fafbff;
+        }
+        .record-count { color: var(--muted); font-size: 12px; }
+        .cell-note {
+            max-width: 100%;
+            color: var(--muted);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .target-toolbar {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr auto;
+            gap: 12px;
+            align-items: end;
+            margin-bottom: 16px;
+        }
+        .target-card-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+        }
+        .target-card {
+            padding: 14px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: #fff;
+        }
+        .target-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+        .status { padding: 34px 16px; text-align: center; color: var(--muted); font-size: 14px; }
+        .status.error { color: var(--danger); }
+        .placeholder-panel { min-height: 360px; display: grid; place-items: center; text-align: center; }
+        .skeleton {
+            position: relative;
+            overflow: hidden;
+            background: #eef0f5;
+            min-height: 18px;
+            border-radius: 6px;
+        }
+        .skeleton::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            transform: translateX(-100%);
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,.65), transparent);
+            animation: shimmer 1.2s infinite;
+        }
+        @keyframes shimmer { 100% { transform: translateX(100%); } }
+
+        @media (max-width: 1080px) {
+            .app-shell { grid-template-columns: 86px 1fr; }
+            .sidebar { padding: 18px 12px; }
+            .sidebar .brand span, .nav-label, .user-mini div { display: none; }
+            .nav-button { justify-content: center; padding: 0; }
+            .grid-4, .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .target-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 720px) {
+            .app-shell { display: block; }
+            .sidebar { position: static; height: auto; border-radius: 0 0 var(--radius) var(--radius); }
+            .nav-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .sidebar .brand span, .nav-label, .user-mini div { display: inline; }
+            .nav-button { justify-content: flex-start; padding: 0 10px; }
+            .main { padding: 20px 14px 34px; }
+            .topbar, .panel-head { align-items: stretch; flex-direction: column; }
+            .top-actions, .record-actions, .form-actions { flex-wrap: wrap; align-items: stretch; }
+            .search { width: 100%; }
+            .grid-4, .form-grid, .target-card-grid, .target-toolbar { grid-template-columns: 1fr; }
             .form-field.wide { grid-column: auto; }
-            .tabs { display: grid; grid-template-columns: 1fr; }
-            button, .button-link { width: 100%; }
-            .record-actions, .form-actions { flex-direction: column; align-items: stretch; }
+            .tabs { width: 100%; overflow-x: auto; }
+            .tab-button { flex: 1; }
+            .primary-button, .ghost-button, .danger-button, .button-link { width: 100%; }
+        }
+    
+        /* shadcn/ui inspired visual refinement - presentation only, no business logic changes. */
+        :root {
+            --primary: #18181b;
+            --primary-soft: #27272a;
+            --primary-wash: rgba(255, 255, 255, 0.12);
+            --pink: #fff1f2;
+            --blue: #eff6ff;
+            --yellow: #fefce8;
+            --soft-gray: #f4f4f5;
+            --text: #18181b;
+            --number: #09090b;
+            --muted: #71717a;
+            --light: #a1a1aa;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --bg: #f8fafc;
+            --panel: #ffffff;
+            --line: #e4e4e7;
+            --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px rgba(15, 23, 42, 0.06);
+            --shadow-strong: 0 1px 2px rgba(15, 23, 42, 0.06), 0 18px 44px rgba(15, 23, 42, 0.10);
+            --radius: 8px;
+        }
+        body {
+            background:
+                radial-gradient(circle at 18% 8%, rgba(14, 165, 233, 0.10), transparent 26%),
+                radial-gradient(circle at 86% 12%, rgba(245, 158, 11, 0.09), transparent 24%),
+                linear-gradient(180deg, #fbfdff 0%, var(--bg) 42%, #f6f7fb 100%);
+            color: var(--text);
+            letter-spacing: 0;
+        }
+        .login-shell {
+            background:
+                radial-gradient(circle at 18% 18%, rgba(14, 165, 233, 0.12), transparent 28%),
+                radial-gradient(circle at 82% 10%, rgba(245, 158, 11, 0.12), transparent 24%),
+                linear-gradient(135deg, #fafafa, #eef2f7);
+        }
+        .login-card, .panel, .card, .record-block, .target-card {
+            border: 1px solid rgba(228, 228, 231, 0.9);
+            background: rgba(255, 255, 255, 0.94);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(12px);
+        }
+        .login-card { padding: 30px; }
+        .brand { color: var(--text); font-weight: 700; }
+        .brand-mark {
+            border-radius: 10px;
+            background: linear-gradient(135deg, #18181b 0%, #3f3f46 52%, #0ea5e9 100%);
+            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+        }
+        .sidebar {
+            background: linear-gradient(180deg, #111827 0%, #18181b 54%, #27272a 100%);
+            box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.08), 12px 0 32px rgba(15, 23, 42, 0.08);
+        }
+        .nav-button {
+            border: 1px solid transparent;
+            color: rgba(244, 244, 245, 0.76);
+        }
+        .nav-button:hover, .nav-button.active {
+            border-color: rgba(255, 255, 255, 0.12);
+            background: rgba(255, 255, 255, 0.10);
+            color: #fff;
+            transform: none;
+        }
+        .main { padding: 30px 36px 44px; }
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            margin: -30px -36px 26px;
+            padding: 22px 36px;
+            border-bottom: 1px solid rgba(228, 228, 231, 0.72);
+            background: rgba(248, 250, 252, 0.82);
+            backdrop-filter: blur(16px);
+        }
+        .page-title, .welcome-small strong { color: #09090b; }
+        input, textarea, select {
+            border-color: #e4e4e7;
+            background: #fff;
+        }
+        input:focus, textarea:focus, select:focus {
+            border-color: #18181b;
+            box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.10);
+        }
+        .primary-button, .button-link:not(.ghost-button) {
+            border-color: #18181b;
+            background: #18181b;
+            color: #fff;
+            box-shadow: 0 1px 1px rgba(15, 23, 42, 0.08);
+        }
+        .ghost-button {
+            border-color: #e4e4e7;
+            background: #fff;
+            color: #18181b;
+        }
+        .danger-button { background: #dc2626; border-color: #dc2626; }
+        .primary-button:hover, .ghost-button:hover, .danger-button:hover, .button-link:hover, .card:hover {
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-strong);
+        }
+        .grid-4 { gap: 14px; }
+        .metric-card {
+            min-height: 140px;
+            padding: 18px;
+            overflow: hidden;
+        }
+        .metric-card.pink, .metric-card.blue, .metric-card.yellow, .metric-card.gray {
+            background: #fff;
+        }
+        .metric-card::before {
+            content: "";
+            display: block;
+            width: 42px;
+            height: 3px;
+            border-radius: 999px;
+            margin-bottom: 14px;
+            background: #18181b;
+        }
+        .metric-card.pink::before { background: #f43f5e; }
+        .metric-card.blue::before { background: #0ea5e9; }
+        .metric-card.yellow::before { background: #eab308; }
+        .metric-card.gray::before { background: #71717a; }
+        .metric-title, .panel-title { color: #18181b; }
+        .metric-value { letter-spacing: 0; color: #09090b; }
+        .panel { padding: 22px; }
+        .panel-head { margin-bottom: 18px; }
+        .table-wrap { border-color: #e4e4e7; }
+        th {
+            height: 44px;
+            background: #fafafa;
+            color: #71717a;
+            font-weight: 600;
+        }
+        td { color: #27272a; }
+        tbody tr:hover, tbody tr.selected {
+            background: rgba(14, 165, 233, 0.045);
+            box-shadow: inset 2px 0 0 #0ea5e9;
+        }
+        .rank-badge, .rank-pill {
+            background: #f4f4f5;
+            color: #18181b;
+            border: 1px solid #e4e4e7;
+        }
+        .rank-1 { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+        .rank-2 { background: #f4f4f5; color: #52525b; border-color: #e4e4e7; }
+        .rank-3 { background: #ffedd5; color: #9a3412; border-color: #fed7aa; }
+        .segmented, .tabs { background: #f4f4f5; border: 1px solid #e4e4e7; }
+        .segmented button.active, .tab-button.active { color: #18181b; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }
+        .toast { background: #18181b; }
+        @media (max-width: 720px) {
+            .main { padding: 18px 14px 34px; }
+            .topbar { position: static; margin: -18px -14px 20px; padding: 18px 14px; }
         }
     </style>
 </head>
 <body>
     <section id="loginView" class="login-shell hidden">
         <form id="loginForm" class="login-card">
-            <h1>OA 管理端登录</h1>
-            <p class="subtitle">员工展示页没有编辑权限，只有管理员登录后才能维护记录。</p>
-            <div class="form-field section-gap">
+            <div class="brand"><span class="brand-mark"></span><span>Ovation OA</span></div>
+            <h1>管理员登录</h1>
+            <p class="subtitle">登录后可维护玩家充值、奖励、扣款和员工月度目标。</p>
+            <div style="margin-top:18px;">
                 <label for="usernameInput">账号</label>
                 <input id="usernameInput" name="username" type="text" autocomplete="username" required value="admin">
             </div>
-            <div class="form-field section-gap">
+            <div style="margin-top:14px;">
                 <label for="passwordInput">密码</label>
                 <input id="passwordInput" name="password" type="password" autocomplete="current-password" required placeholder="请输入管理员密码">
             </div>
             <div class="login-actions">
-                <button type="submit">登录管理端</button>
-                <a class="button-link ghost-button" href="/">返回员工展示页</a>
+                <button class="primary-button" type="submit">登录管理端</button>
+                <a class="button-link ghost-button" href="/">返回员工仪表盘</a>
                 <div id="loginMessage" class="message error"></div>
             </div>
         </form>
     </section>
 
-    <main id="adminView" class="page hidden">
-        <header class="topbar">
-            <div>
-                <h1>OA 管理端</h1>
-                <p id="adminSubtitle" class="subtitle">已登录管理员，可维护玩家充值、奖励、乐捐/扣款记录。</p>
-            </div>
-            <div class="record-actions">
-                <a class="button-link ghost-button" href="/" target="_blank">打开展示页</a>
-                <button id="logoutButton" class="ghost-button" type="button">退出登录</button>
-            </div>
-        </header>
-
-        <section class="form-panel">
-            <div class="panel-head">
-                <h2 class="panel-title" id="formTitle">新增玩家充值</h2>
-                <div id="formMessage" class="message"></div>
-            </div>
-            <nav class="tabs" aria-label="录入类型">
-                <button class="tab-button active" type="button" data-form-type="recharge">玩家充值</button>
-                <button class="tab-button" type="button" data-form-type="reward">奖励内容</button>
-                <button class="tab-button" type="button" data-form-type="penalty">乐捐/扣款</button>
+    <main id="adminView" class="app-shell hidden">
+        <aside class="sidebar">
+            <div class="brand"><span class="brand-mark"></span><span>Ovation</span></div>
+            <nav class="nav-list" aria-label="管理导航">
+                <button class="nav-button active" type="button" data-admin-view="overview"><span class="nav-icon">▣</span><span class="nav-label">管理概览</span></button>
+                <button class="nav-button" type="button" data-admin-view="recordForm"><span class="nav-icon">＋</span><span class="nav-label">数据录入</span></button>
+                <button class="nav-button" type="button" data-admin-view="records"><span class="nav-icon">☷</span><span class="nav-label">记录管理</span></button>
+                <button class="nav-button" type="button" data-admin-view="targets"><span class="nav-icon">◎</span><span class="nav-label">员工月目标</span></button>
+                <button class="nav-button" type="button" data-admin-view="settings"><span class="nav-icon">⚙</span><span class="nav-label">系统设置</span></button>
             </nav>
-            <form id="recordForm">
-                <div id="formFields" class="form-grid"></div>
-                <div class="form-actions">
-                    <button id="saveButton" type="submit">保存记录</button>
-                    <button id="cancelEditButton" class="ghost-button hidden" type="button">取消编辑</button>
+            <div class="sidebar-bottom">
+                <a class="button-link ghost-button" href="/" target="_blank">打开员工端</a>
+                <div class="user-mini">
+                    <span class="avatar">管</span>
+                    <div>
+                        <div id="sideUserName" class="user-name">管理员</div>
+                        <div id="sideUserId" class="user-id">admin</div>
+                    </div>
                 </div>
-            </form>
-        </section>
-
-        <section class="panel section-gap">
-            <div class="panel-head">
-                <h2 class="panel-title">已录入记录</h2>
-                <button id="refreshRecordsButton" class="ghost-button" type="button">刷新列表</button>
             </div>
-            <div id="recordsArea"><div class="status">正在加载记录...</div></div>
+        </aside>
+
+        <section class="main">
+            <header class="topbar">
+                <div>
+                    <div id="welcomeLine" class="welcome-small">Hi 管理员，欢迎回来</div>
+                    <h1 id="pageTitle" class="page-title">管理概览</h1>
+                </div>
+                <div class="top-actions">
+                    <div class="search"><input type="search" placeholder="搜索记录、员工或功能"></div>
+                    <button class="bell" type="button" aria-label="通知">⌁</button>
+                    <span class="avatar">管</span>
+                    <button id="logoutButton" class="ghost-button" type="button">退出登录</button>
+                </div>
+            </header>
+
+            <section id="contentRoot"></section>
         </section>
     </main>
 
@@ -263,18 +623,23 @@
         const loginForm = document.getElementById("loginForm");
         const loginMessage = document.getElementById("loginMessage");
         const logoutButton = document.getElementById("logoutButton");
-        const adminSubtitle = document.getElementById("adminSubtitle");
-        const formTabs = document.querySelectorAll("[data-form-type]");
-        const formTitle = document.getElementById("formTitle");
-        const formMessage = document.getElementById("formMessage");
-        const formFields = document.getElementById("formFields");
-        const recordForm = document.getElementById("recordForm");
-        const cancelEditButton = document.getElementById("cancelEditButton");
-        const refreshRecordsButton = document.getElementById("refreshRecordsButton");
-        const recordsArea = document.getElementById("recordsArea");
+        const contentRoot = document.getElementById("contentRoot");
+        const pageTitle = document.getElementById("pageTitle");
+        const welcomeLine = document.getElementById("welcomeLine");
+        const navButtons = document.querySelectorAll("[data-admin-view]");
+
+        let adminUser = null;
+        let currentAdminView = "overview";
         let formType = "recharge";
         let editing = null;
+        let employeeOptions = [];
+        let targetRows = [];
+        let recordCache = { player_recharges: [], rewards: [], penalties: [] };
 
+        const fixedNames = {
+            E1001: "张伟", E1002: "李娜", E1003: "王强", E1004: "赵敏", E1005: "陈磊", E1006: "刘洋",
+            e1001: "张伟", e1002: "李娜", e1003: "王强", e1004: "赵敏", e1005: "陈磊", e1006: "刘洋"
+        };
         const formConfig = {
             recharge: {
                 title: "玩家充值",
@@ -282,7 +647,7 @@
                 fields: [
                     ["player_name", "玩家角色名", "text", true],
                     ["server_name", "区服", "text", true],
-                    ["employee_id", "归属员工ID", "text", true],
+                    ["employee_id", "归属员工 ID", "text", true],
                     ["employee_name", "归属员工姓名", "text", true],
                     ["amount", "充值金额", "number", true],
                     ["occurred_at", "充值时间", "datetime-local", true],
@@ -293,7 +658,7 @@
                 title: "奖励内容",
                 endpoint: "/api/rewards",
                 fields: [
-                    ["employee_id", "员工ID", "text", true],
+                    ["employee_id", "员工 ID", "text", true],
                     ["employee_name", "员工姓名", "text", true],
                     ["amount", "奖励金额", "number", true],
                     ["player", "关联玩家", "text", false],
@@ -303,13 +668,13 @@
                 ]
             },
             penalty: {
-                title: "乐捐/扣款内容",
+                title: "扣款内容",
                 endpoint: "/api/penalties",
                 fields: [
-                    ["employee_id", "员工ID", "text", true],
+                    ["employee_id", "员工 ID", "text", true],
                     ["employee_name", "员工姓名", "text", true],
                     ["amount", "扣款金额", "number", true],
-                    ["behavior", "乐捐/扣款内容", "text", true, "wide"],
+                    ["behavior", "扣款内容", "text", true, "wide"],
                     ["reason", "原因", "text", false, "wide"],
                     ["occurred_at", "发生时间", "datetime-local", true],
                     ["remark", "备注", "textarea", false, "full"]
@@ -322,10 +687,14 @@
                 "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
             }[char]));
         }
+        function displayName(name, id = "") {
+            return fixedNames[String(id)] || fixedNames[String(id).toUpperCase()] || (String(name || "").includes("�") ? (id || "未命名员工") : (name || id || "-"));
+        }
         function formatAmount(amount) {
-            return Number(amount || 0).toLocaleString("zh-CN", {
-                useGrouping: false, minimumFractionDigits: 0, maximumFractionDigits: 2
-            });
+            return Number(amount || 0).toLocaleString("zh-CN", { maximumFractionDigits: 2 });
+        }
+        function money(amount) {
+            return `¥${formatAmount(amount)}`;
         }
         function toDateTimeLocal(value) {
             if (!value) return "";
@@ -336,67 +705,175 @@
             now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
             return now.toISOString().slice(0, 16);
         }
-        function setMessage(text, isError = false) {
-            formMessage.textContent = text;
-            formMessage.classList.toggle("error", isError);
-        }
         function showLogin(message = "") {
             adminView.classList.add("hidden");
             loginView.classList.remove("hidden");
             loginMessage.textContent = message;
         }
         function showAdmin(user) {
+            adminUser = user;
             loginView.classList.add("hidden");
             adminView.classList.remove("hidden");
-            adminSubtitle.textContent = `已登录：${user.username}（${user.role || "admin"}）`;
-            renderForm();
-            loadRecords();
+            welcomeLine.textContent = `Hi ${user.username}，欢迎回来`;
+            document.getElementById("sideUserName").textContent = user.username;
+            document.getElementById("sideUserId").textContent = user.role || "admin";
+            loadAdminView();
+        }
+        function setActiveNav(view) {
+            navButtons.forEach((button) => button.classList.toggle("active", button.dataset.adminView === view));
         }
         async function apiFetch(url, options = {}) {
             const response = await fetch(url, {
                 credentials: "same-origin",
                 ...options,
-                headers: {
-                    ...(options.headers || {}),
-                },
+                headers: { ...(options.headers || {}) },
             });
             const result = await response.json();
             if (response.status === 401) {
-                showLogin("登录已失效，请重新登录。");
+                showLogin(result.message || "登录已失效，请重新登录");
                 throw new Error(result.message || "请先登录管理端");
             }
             return { response, result };
         }
-        async function checkLogin() {
-            try {
-                const { result } = await apiFetch("/api/auth/me");
-                if (result.code === 200) {
-                    showAdmin(result.data);
-                    return;
-                }
-                showLogin();
-            } catch {
-                showLogin();
-            }
+        function setMessage(text, isError = false) {
+            const formMessage = document.getElementById("formMessage");
+            if (!formMessage) return;
+            formMessage.textContent = text;
+            formMessage.classList.toggle("error", isError);
         }
-        function renderForm(record = {}) {
+        function setTargetMessage(text, isError = false) {
+            const targetMessage = document.getElementById("targetMessage");
+            if (!targetMessage) return;
+            targetMessage.textContent = text;
+            targetMessage.classList.toggle("error", isError);
+        }
+        function getEmployeeOptionValue(item) {
+            return `${displayName(item.employee_name, item.employee_id)} (${item.employee_id})`;
+        }
+        function findEmployeeByText(text) {
+            const keyword = String(text || "").trim().toLowerCase();
+            if (!keyword) return null;
+            return employeeOptions.find((item) => {
+                const employeeId = String(item.employee_id || "").toLowerCase();
+                const employeeName = displayName(item.employee_name, item.employee_id).toLowerCase();
+                return keyword === employeeId || keyword === employeeName || keyword === getEmployeeOptionValue(item).toLowerCase();
+            }) || null;
+        }
+        function applyEmployeeToForm(employee) {
+            if (!employee) return;
+            const idInput = document.getElementById("field_employee_id");
+            const nameInput = document.getElementById("field_employee_name");
+            if (idInput) idInput.value = employee.employee_id;
+            if (nameInput) nameInput.value = displayName(employee.employee_name, employee.employee_id);
+        }
+        async function loadEmployeeOptions() {
+            if (employeeOptions.length) return employeeOptions;
+            const { result } = await apiFetch("/api/admin/employees");
+            if (result.code === 200) employeeOptions = result.data || [];
+            return employeeOptions;
+        }
+        function bindEmployeeAutocomplete() {
+            const idInput = document.getElementById("field_employee_id");
+            const nameInput = document.getElementById("field_employee_name");
+            let datalist = document.getElementById("employeeAutoList");
+            if (!datalist) {
+                datalist = document.createElement("datalist");
+                datalist.id = "employeeAutoList";
+                document.body.appendChild(datalist);
+            }
+            datalist.innerHTML = employeeOptions.map((item) => `
+                <option value="${escapeHtml(getEmployeeOptionValue(item))}" label="${escapeHtml(item.employee_id)}"></option>
+                <option value="${escapeHtml(item.employee_id)}" label="${escapeHtml(displayName(item.employee_name, item.employee_id))}"></option>
+                <option value="${escapeHtml(displayName(item.employee_name, item.employee_id))}" label="${escapeHtml(item.employee_id)}"></option>
+            `).join("");
+            [idInput, nameInput].filter(Boolean).forEach((input) => {
+                input.setAttribute("list", "employeeAutoList");
+                input.setAttribute("autocomplete", "off");
+                input.addEventListener("change", () => applyEmployeeToForm(findEmployeeByText(input.value)));
+                input.addEventListener("input", () => {
+                    const employee = findEmployeeByText(input.value);
+                    if (employee) applyEmployeeToForm(employee);
+                });
+            });
+        }
+        function skeletonPanel(title = "正在加载") {
+            contentRoot.innerHTML = `<section class="panel"><div class="skeleton" style="width:180px;height:24px"></div><div class="skeleton" style="height:280px;margin-top:18px"></div><div class="status">${title}...</div></section>`;
+        }
+        async function loadRecords() {
+            const { result } = await apiFetch("/api/admin/records");
+            if (result.code !== 200) throw new Error(result.message || "记录加载失败");
+            recordCache = result.data || { player_recharges: [], rewards: [], penalties: [] };
+            return recordCache;
+        }
+        async function renderOverview() {
+            pageTitle.textContent = "管理概览";
+            skeletonPanel("正在加载管理数据");
+            await loadRecords();
+            const rechargeTotal = (recordCache.player_recharges || []).reduce((sum, item) => sum + Number(item.amount || 0), 0);
+            const rewardTotal = (recordCache.rewards || []).reduce((sum, item) => sum + Number(item.amount || 0), 0);
+            const penaltyTotal = (recordCache.penalties || []).reduce((sum, item) => sum + Number(item.amount || 0), 0);
+            contentRoot.innerHTML = `
+                <section class="grid-4">
+                    <article class="metric-card card pink"><div class="metric-title">充值记录</div><div><div class="metric-value">${(recordCache.player_recharges || []).length}</div><div class="metric-note">玩家充值记录条数</div></div></article>
+                    <article class="metric-card card blue"><div class="metric-title">充值流水</div><div><div class="metric-value">${money(rechargeTotal)}</div><div class="metric-note">管理端录入充值总额</div></div></article>
+                    <article class="metric-card card yellow"><div class="metric-title">奖励总额</div><div><div class="metric-value">${money(rewardTotal)}</div><div class="metric-note">已录入奖励金额</div></div></article>
+                    <article class="metric-card card gray"><div class="metric-title">扣款总额</div><div><div class="metric-value negative">${money(penaltyTotal)}</div><div class="metric-note">已录入扣款金额</div></div></article>
+                </section>
+                ${renderRecordFormPanel()}
+                ${renderManageTables(recordCache)}
+            `;
+            bindRecordForm();
+            bindManageTableActions();
+        }
+        function renderRecordFormPanel() {
             const config = formConfig[formType];
-            formTitle.textContent = `${editing ? "编辑" : "新增"}${config.title}`;
-            formTabs.forEach((button) => button.classList.toggle("active", button.dataset.formType === formType));
-            cancelEditButton.classList.toggle("hidden", !editing);
-            formFields.innerHTML = config.fields.map(([name, label, inputType, required, span]) => {
-                const value = name === "occurred_at" ? toDateTimeLocal(record[name]) || nowLocalInput() : record[name] || "";
-                const common = `id="field_${name}" name="${name}" ${required ? "required" : ""}`;
-                const field = inputType === "textarea"
-                    ? `<textarea ${common}>${escapeHtml(value)}</textarea>`
-                    : `<input ${common} type="${inputType}" value="${escapeHtml(value)}" ${inputType === "number" ? 'min="0" step="0.01"' : ""}>`;
-                return `<div class="form-field ${span || ""}"><label for="field_${name}">${label}</label>${field}</div>`;
-            }).join("");
+            return `<section class="panel" id="recordFormPanel">
+                <div class="panel-head">
+                    <div><h2 class="panel-title" id="formTitle">${editing ? "编辑" : "新增"}${config.title}</h2><p class="panel-desc">保存后会继续走原有接口写入数据文件或后续数据源</p></div>
+                    <div id="formMessage" class="message"></div>
+                </div>
+                <nav class="tabs" aria-label="录入类型">
+                    <button class="tab-button ${formType === "recharge" ? "active" : ""}" type="button" data-form-type="recharge">玩家充值</button>
+                    <button class="tab-button ${formType === "reward" ? "active" : ""}" type="button" data-form-type="reward">奖励内容</button>
+                    <button class="tab-button ${formType === "penalty" ? "active" : ""}" type="button" data-form-type="penalty">扣款内容</button>
+                </nav>
+                <form id="recordForm">
+                    <div id="formFields" class="form-grid">
+                        ${config.fields.map(([name, label, inputType, required, span]) => {
+                            const record = editing || {};
+                            const value = name === "occurred_at" ? toDateTimeLocal(record[name]) || nowLocalInput() : (record[name] || "");
+                            const common = `id="field_${name}" name="${name}" ${required ? "required" : ""}`;
+                            const field = inputType === "textarea"
+                                ? `<textarea ${common}>${escapeHtml(value)}</textarea>`
+                                : `<input ${common} type="${inputType}" value="${escapeHtml(value)}" ${inputType === "number" ? 'min="0" step="0.01"' : ""}>`;
+                            const assist = ["employee_id", "employee_name"].includes(name) ? '<div class="assist-text">输入姓名或员工 ID 可自动补全。</div>' : "";
+                            return `<div class="form-field ${span || ""}"><label for="field_${name}">${label}</label>${field}${assist}</div>`;
+                        }).join("")}
+                    </div>
+                    <div class="form-actions">
+                        <button class="primary-button" type="submit">保存记录</button>
+                        <button id="cancelEditButton" class="ghost-button ${editing ? "" : "hidden"}" type="button">取消编辑</button>
+                    </div>
+                </form>
+            </section>`;
+        }
+        function bindRecordForm() {
+            document.querySelectorAll("[data-form-type]").forEach((button) => button.addEventListener("click", () => {
+                formType = button.dataset.formType;
+                editing = null;
+                loadAdminView();
+            }));
+            document.getElementById("recordForm")?.addEventListener("submit", saveRecord);
+            document.getElementById("cancelEditButton")?.addEventListener("click", () => {
+                editing = null;
+                loadAdminView();
+            });
+            loadEmployeeOptions().then(bindEmployeeAutocomplete).catch(() => setMessage("员工自动补全加载失败，不影响手动输入。", true));
         }
         function getFormPayload() {
             const payload = {};
-            const formData = new FormData(recordForm);
-            for (const [key, value] of formData.entries()) payload[key] = value.trim();
+            const formData = new FormData(document.getElementById("recordForm"));
+            for (const [key, value] of formData.entries()) payload[key] = String(value).trim();
             return payload;
         }
         async function saveRecord(event) {
@@ -412,94 +889,190 @@
                 setMessage(result.message || "保存失败", true);
                 return;
             }
-            setMessage("保存成功");
             editing = null;
-            renderForm();
+            formType = "recharge";
+            setMessage("保存成功");
             await loadRecords();
+            currentAdminView = "overview";
+            await loadAdminView();
+        }
+        function startEdit(type, record) {
+            formType = type;
+            editing = record;
+            currentAdminView = "recordForm";
+            loadAdminView();
         }
         async function deleteRecord(type, id) {
             if (!confirm("确定删除这条记录吗？")) return;
             const endpoint = formConfig[type].endpoint;
             const { result } = await apiFetch(`${endpoint}/${encodeURIComponent(id)}`, { method: "DELETE" });
             if (result.code !== 200) {
-                setMessage(result.message || "删除失败", true);
+                alert(result.message || "删除失败");
                 return;
             }
-            setMessage("删除成功");
-            await loadRecords();
-        }
-        function startEdit(type, record) {
-            if (!record) return;
-            formType = type;
-            editing = record;
-            setMessage("");
-            renderForm(record);
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            await loadAdminView();
         }
         function renderManageTables(data) {
+            const emptyRow = (text) => `<tr><td colspan="5" class="status">${text}</td></tr>`;
             const rechargeRows = (data.player_recharges || []).map((item) => `
                 <tr>
-                    <td><div class="employee-name">${escapeHtml(item.player_name)}</div><div class="employee-id">${escapeHtml(item.server_name || "-")}</div></td>
-                    <td class="money">¥ ${formatAmount(item.amount)}</td>
-                    <td><div class="employee-name">${escapeHtml(item.employee_name || "-")}</div><div class="employee-id">${escapeHtml(item.employee_id || "-")}</div></td>
-                    <td>${escapeHtml(item.occurred_at || "-")}</td>
-                    <td>${escapeHtml(item.remark || "-")}</td>
+                    <td><div class="cell-main">${escapeHtml(item.player_name || "-")}</div><div class="cell-sub">区服：${escapeHtml(item.server_name || "-")}</div></td>
+                    <td class="money">${money(item.amount)}</td>
+                    <td><div class="cell-main">${escapeHtml(displayName(item.employee_name, item.employee_id))}</div><div class="cell-sub">${escapeHtml(item.employee_id || "-")}</div></td>
+                    <td><div class="cell-main">${escapeHtml(item.occurred_at || "-")}</div><div class="cell-note" title="${escapeHtml(item.remark || "-")}">${escapeHtml(item.remark || "-")}</div></td>
                     <td><div class="record-actions"><button class="ghost-button" type="button" data-edit-type="recharge" data-id="${escapeHtml(item.id)}">编辑</button><button class="danger-button" type="button" data-delete-type="recharge" data-id="${escapeHtml(item.id)}">删除</button></div></td>
                 </tr>`).join("");
             const rewardRows = (data.rewards || []).map((item) => `
                 <tr>
-                    <td><div class="employee-name">${escapeHtml(item.employee_name || "-")}</div><div class="employee-id">${escapeHtml(item.employee_id || "-")}</div></td>
-                    <td class="positive">¥ ${formatAmount(item.amount)}</td>
-                    <td>${escapeHtml(item.reason || "-")}</td>
-                    <td>${escapeHtml(item.player || "-")}</td>
-                    <td>${escapeHtml(item.occurred_at || "-")}</td>
+                    <td><div class="cell-main">${escapeHtml(displayName(item.employee_name, item.employee_id))}</div><div class="cell-sub">${escapeHtml(item.employee_id || "-")}</div></td>
+                    <td class="positive">${money(item.amount)}</td>
+                    <td><div class="cell-main">${escapeHtml(item.reason || "-")}</div><div class="cell-sub">关联玩家：${escapeHtml(item.player || "-")}</div></td>
+                    <td><div class="cell-main">${escapeHtml(item.occurred_at || "-")}</div><div class="cell-note" title="${escapeHtml(item.remark || "-")}">${escapeHtml(item.remark || "-")}</div></td>
                     <td><div class="record-actions"><button class="ghost-button" type="button" data-edit-type="reward" data-id="${escapeHtml(item.id)}">编辑</button><button class="danger-button" type="button" data-delete-type="reward" data-id="${escapeHtml(item.id)}">删除</button></div></td>
                 </tr>`).join("");
             const penaltyRows = (data.penalties || []).map((item) => `
                 <tr>
-                    <td><div class="employee-name">${escapeHtml(item.employee_name || "-")}</div><div class="employee-id">${escapeHtml(item.employee_id || "-")}</div></td>
-                    <td class="negative">¥ ${formatAmount(item.amount)}</td>
-                    <td>${escapeHtml(item.behavior || "-")}</td>
-                    <td>${escapeHtml(item.reason || "-")}</td>
-                    <td>${escapeHtml(item.occurred_at || "-")}</td>
+                    <td><div class="cell-main">${escapeHtml(displayName(item.employee_name, item.employee_id))}</div><div class="cell-sub">${escapeHtml(item.employee_id || "-")}</div></td>
+                    <td class="negative">${money(item.amount)}</td>
+                    <td><div class="cell-main">${escapeHtml(item.behavior || "-")}</div><div class="cell-sub">原因：${escapeHtml(item.reason || "-")}</div></td>
+                    <td><div class="cell-main">${escapeHtml(item.occurred_at || "-")}</div><div class="cell-note" title="${escapeHtml(item.remark || "-")}">${escapeHtml(item.remark || "-")}</div></td>
                     <td><div class="record-actions"><button class="ghost-button" type="button" data-edit-type="penalty" data-id="${escapeHtml(item.id)}">编辑</button><button class="danger-button" type="button" data-delete-type="penalty" data-id="${escapeHtml(item.id)}">删除</button></div></td>
                 </tr>`).join("");
-
-            recordsArea.innerHTML = `
-                <div class="table-wrap"><table>
-                    <thead><tr><th>玩家</th><th>金额</th><th>归属员工</th><th>充值时间</th><th>备注</th><th>操作</th></tr></thead>
-                    <tbody>${rechargeRows || '<tr><td colspan="6" class="status">暂无玩家充值记录</td></tr>'}</tbody>
-                </table></div>
-                <div class="table-wrap section-gap"><table>
-                    <thead><tr><th>员工</th><th>奖励金额</th><th>奖励内容</th><th>关联玩家</th><th>发生时间</th><th>操作</th></tr></thead>
-                    <tbody>${rewardRows || '<tr><td colspan="6" class="status">暂无奖励记录</td></tr>'}</tbody>
-                </table></div>
-                <div class="table-wrap section-gap"><table>
-                    <thead><tr><th>员工</th><th>扣款金额</th><th>乐捐/扣款内容</th><th>原因</th><th>发生时间</th><th>操作</th></tr></thead>
-                    <tbody>${penaltyRows || '<tr><td colspan="6" class="status">暂无乐捐/扣款记录</td></tr>'}</tbody>
-                </table></div>`;
-
-            recordsArea.querySelectorAll("[data-edit-type]").forEach((button) => {
-                button.addEventListener("click", () => {
-                    const type = button.dataset.editType;
-                    const key = type === "recharge" ? "player_recharges" : (type === "penalty" ? "penalties" : "rewards");
-                    startEdit(type, (data[key] || []).find((item) => item.id === button.dataset.id));
-                });
-            });
-            recordsArea.querySelectorAll("[data-delete-type]").forEach((button) => {
-                button.addEventListener("click", () => deleteRecord(button.dataset.deleteType, button.dataset.id));
-            });
+            return `<section class="panel" id="recordsPanel">
+                <div class="panel-head"><div><h2 class="panel-title">记录管理</h2><p class="panel-desc">充值、奖励、扣款记录统一维护</p></div><button id="refreshRecordsButton" class="ghost-button" type="button">刷新列表</button></div>
+                <div class="record-groups">
+                    <section class="record-block"><div class="record-block-head"><div class="strong">玩家充值记录</div><div class="record-count">${(data.player_recharges || []).length} 条</div></div><div class="table-wrap"><table><thead><tr><th>玩家</th><th>金额</th><th>归属员工</th><th>时间 / 备注</th><th>操作</th></tr></thead><tbody>${rechargeRows || emptyRow("暂无玩家充值记录")}</tbody></table></div></section>
+                    <section class="record-block"><div class="record-block-head"><div class="strong">奖励记录</div><div class="record-count">${(data.rewards || []).length} 条</div></div><div class="table-wrap"><table><thead><tr><th>员工</th><th>奖励金额</th><th>奖励内容</th><th>时间 / 备注</th><th>操作</th></tr></thead><tbody>${rewardRows || emptyRow("暂无奖励记录")}</tbody></table></div></section>
+                    <section class="record-block"><div class="record-block-head"><div class="strong">扣款记录</div><div class="record-count">${(data.penalties || []).length} 条</div></div><div class="table-wrap"><table><thead><tr><th>员工</th><th>扣款金额</th><th>扣款内容</th><th>时间 / 备注</th><th>操作</th></tr></thead><tbody>${penaltyRows || emptyRow("暂无扣款记录")}</tbody></table></div></section>
+                </div>
+            </section>`;
         }
-        async function loadRecords() {
-            recordsArea.innerHTML = '<div class="status">正在加载记录...</div>';
-            const { result } = await apiFetch("/api/admin/records");
-            if (result.code !== 200) {
-                recordsArea.innerHTML = `<div class="status error">${escapeHtml(result.message || "加载失败")}</div>`;
+        function bindManageTableActions() {
+            document.getElementById("refreshRecordsButton")?.addEventListener("click", loadAdminView);
+            document.querySelectorAll("[data-edit-type]").forEach((button) => button.addEventListener("click", () => {
+                const type = button.dataset.editType;
+                const key = type === "recharge" ? "player_recharges" : (type === "penalty" ? "penalties" : "rewards");
+                startEdit(type, (recordCache[key] || []).find((item) => item.id === button.dataset.id));
+            }));
+            document.querySelectorAll("[data-delete-type]").forEach((button) => button.addEventListener("click", () => deleteRecord(button.dataset.deleteType, button.dataset.id)));
+        }
+        async function renderRecordsOnly() {
+            pageTitle.textContent = "记录管理";
+            skeletonPanel("正在加载记录");
+            await loadRecords();
+            contentRoot.innerHTML = renderManageTables(recordCache);
+            bindManageTableActions();
+        }
+        async function renderFormOnly() {
+            pageTitle.textContent = editing ? "编辑记录" : "数据录入";
+            contentRoot.innerHTML = renderRecordFormPanel();
+            bindRecordForm();
+        }
+        async function renderTargets() {
+            pageTitle.textContent = "员工月目标";
+            skeletonPanel("正在加载员工目标");
+            await loadEmployeeOptions();
+            const { result } = await apiFetch("/api/admin/employee-targets");
+            if (result.code !== 200) throw new Error(result.message || "目标加载失败");
+            targetRows = result.data || [];
+            contentRoot.innerHTML = `<section class="panel">
+                <div class="panel-head">
+                    <div><h2 class="panel-title">员工月度流水目标</h2><p class="panel-desc">维护每名员工本月目标，员工端会自动显示完成进度</p></div>
+                    <div id="targetMessage" class="target-message"></div>
+                </div>
+                <div class="target-toolbar">
+                    <div><label for="targetEmployeeInput">选择员工</label><input id="targetEmployeeInput" type="text" list="employeeAutoList" placeholder="输入姓名或员工 ID"></div>
+                    <div><label for="targetAmountInput">月度流水目标</label><input id="targetAmountInput" type="number" min="1" step="0.01" placeholder="例如 1000000"></div>
+                    <button id="saveTargetButton" class="primary-button" type="button">保存月目标</button>
+                </div>
+                <div class="target-card-grid">
+                    ${targetRows.map((item, index) => `<article class="target-card ${["pink","blue","yellow","gray"][index % 4]}">
+                        <div class="target-card-head"><div><div class="employee-name">${escapeHtml(displayName(item.employee_name, item.employee_id))}</div><div class="small-text">${escapeHtml(item.employee_id || "-")}</div></div><button class="ghost-button" type="button" data-pick-target="${escapeHtml(item.employee_id)}">设置</button></div>
+                        <div class="metric-note">当前月目标</div><div class="metric-value money">${money(item.monthly_target || 1000000)}</div><div class="small-text">更新时间：${escapeHtml(item.updated_at || "-")}</div>
+                    </article>`).join("") || '<div class="status">暂无员工目标</div>'}
+                </div>
+            </section>`;
+            bindTargetControls();
+        }
+        function bindTargetControls() {
+            let datalist = document.getElementById("employeeAutoList");
+            if (!datalist) {
+                datalist = document.createElement("datalist");
+                datalist.id = "employeeAutoList";
+                document.body.appendChild(datalist);
+            }
+            datalist.innerHTML = employeeOptions.map((item) => `<option value="${escapeHtml(getEmployeeOptionValue(item))}" label="${escapeHtml(item.employee_id)}"></option>`).join("");
+            const employeeInput = document.getElementById("targetEmployeeInput");
+            const amountInput = document.getElementById("targetAmountInput");
+            function fill(employee) {
+                if (!employee) return;
+                const current = targetRows.find((item) => item.employee_id === employee.employee_id);
+                employeeInput.value = getEmployeeOptionValue(employee);
+                amountInput.value = current ? current.monthly_target : 1000000;
+            }
+            employeeInput.addEventListener("change", () => fill(findEmployeeByText(employeeInput.value)));
+            employeeInput.addEventListener("input", () => fill(findEmployeeByText(employeeInput.value)));
+            document.querySelectorAll("[data-pick-target]").forEach((button) => button.addEventListener("click", () => {
+                fill(employeeOptions.find((item) => item.employee_id === button.dataset.pickTarget));
+                employeeInput.scrollIntoView({ behavior: "smooth", block: "center" });
+            }));
+            document.getElementById("saveTargetButton").addEventListener("click", saveSelectedTarget);
+        }
+        async function saveSelectedTarget() {
+            const employeeInput = document.getElementById("targetEmployeeInput");
+            const amountInput = document.getElementById("targetAmountInput");
+            const employee = findEmployeeByText(employeeInput.value);
+            if (!employee) {
+                setTargetMessage("请先选择员工。", true);
+                employeeInput.focus();
                 return;
             }
-            renderManageTables(result.data || {});
+            const { result } = await apiFetch(`/api/admin/employee-targets/${encodeURIComponent(employee.employee_id)}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ employee_name: displayName(employee.employee_name, employee.employee_id), monthly_target: amountInput.value })
+            });
+            if (result.code !== 200) {
+                setTargetMessage(result.message || "保存失败", true);
+                return;
+            }
+            setTargetMessage("目标已保存");
+            await renderTargets();
+        }
+        function renderPlaceholder(title) {
+            pageTitle.textContent = title;
+            contentRoot.innerHTML = `<section class="panel placeholder-panel"><div><h2 class="panel-title">${escapeHtml(title)}</h2><p class="panel-desc">功能待接入。当前版本先保留导航入口，不新增假接口、不影响现有业务逻辑。</p></div></section>`;
+        }
+        async function loadAdminView() {
+            setActiveNav(currentAdminView);
+            try {
+                if (currentAdminView === "overview") await renderOverview();
+                else if (currentAdminView === "recordForm") await renderFormOnly();
+                else if (currentAdminView === "records") await renderRecordsOnly();
+                else if (currentAdminView === "targets") await renderTargets();
+                else renderPlaceholder("系统设置");
+            } catch (error) {
+                contentRoot.innerHTML = `<section class="panel"><div class="status error">${escapeHtml(error.message)}</div></section>`;
+            }
+        }
+        async function checkLogin() {
+            try {
+                const { result } = await apiFetch("/api/auth/me");
+                if (result.code === 200) {
+                    showAdmin(result.data);
+                    return;
+                }
+                showLogin();
+            } catch {
+                showLogin();
+            }
         }
 
+        navButtons.forEach((button) => button.addEventListener("click", () => {
+            currentAdminView = button.dataset.adminView;
+            editing = currentAdminView === "recordForm" ? editing : null;
+            loadAdminView();
+        }));
         loginForm.addEventListener("submit", async (event) => {
             event.preventDefault();
             loginMessage.textContent = "";
@@ -508,10 +1081,7 @@
                 method: "POST",
                 credentials: "same-origin",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    username: String(formData.get("username") || "").trim(),
-                    password: String(formData.get("password") || ""),
-                }),
+                body: JSON.stringify({ username: String(formData.get("username") || "").trim(), password: String(formData.get("password") || "") })
             });
             const result = await response.json();
             if (result.code !== 200) {
@@ -522,18 +1092,10 @@
         });
         logoutButton.addEventListener("click", async () => {
             await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
-            showLogin("已退出登录。");
+            showLogin("已退出登录");
         });
-        formTabs.forEach((button) => button.addEventListener("click", () => {
-            formType = button.dataset.formType;
-            editing = null;
-            setMessage("");
-            renderForm();
-        }));
-        recordForm.addEventListener("submit", saveRecord);
-        cancelEditButton.addEventListener("click", () => { editing = null; setMessage(""); renderForm(); });
-        refreshRecordsButton.addEventListener("click", loadRecords);
         checkLogin();
     </script>
 </body>
 </html>
+

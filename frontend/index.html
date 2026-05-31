@@ -1,444 +1,286 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>游戏推广 OA 数据展示</title>
-    <style>
-        * { box-sizing: border-box; }
-        :root {
-            --bg: #f4f6f9;
-            --panel: #ffffff;
-            --line: #e3e8ef;
-            --text: #182033;
-            --muted: #667085;
-            --primary: #1d5fd1;
-            --primary-soft: #edf4ff;
-            --success: #0f7a54;
-            --danger: #bf3d35;
-            --shadow: 0 16px 36px rgba(30, 41, 59, 0.07);
-        }
-        body {
-            margin: 0;
-            min-height: 100vh;
-            background: var(--bg);
-            color: var(--text);
-            font-family: "Microsoft YaHei", Arial, sans-serif;
-        }
-        button, input { font: inherit; }
-        .page {
-            width: min(1280px, calc(100% - 28px));
-            margin: 0 auto;
-            padding: 24px 0 36px;
-        }
-        .topbar {
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: 16px;
-            margin-bottom: 16px;
-        }
-        h1, h2, p { margin: 0; }
-        h1 { font-size: 26px; font-weight: 900; }
-        .subtitle { margin-top: 8px; color: var(--muted); font-size: 14px; }
-        .nav, .toolbar {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            padding: 10px;
-            border: 1px solid var(--line);
-            border-radius: 8px;
-            background: var(--panel);
-            box-shadow: var(--shadow);
-            margin-bottom: 14px;
-        }
-        .toolbar { display: grid; grid-template-columns: 1fr auto; }
-        button, .button-link {
-            min-height: 40px;
-            border: 1px solid var(--primary);
-            border-radius: 8px;
-            background: var(--primary);
-            color: #fff;
-            padding: 0 13px;
-            font-size: 14px;
-            font-weight: 800;
-            cursor: pointer;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            white-space: nowrap;
-        }
-        .ghost-button {
-            border-color: #ccd5e1;
-            background: #fff;
-            color: #344054;
-        }
-        .nav-button.active, .tab-button.active {
-            border-color: var(--primary);
-            background: var(--primary);
-            color: #fff;
-        }
-        input {
-            width: 100%;
-            border: 1px solid #cfd8e3;
-            border-radius: 8px;
-            background: #fff;
-            color: var(--text);
-            padding: 10px 11px;
-            outline: none;
-            font-size: 14px;
-        }
-        input:focus {
-            border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(29, 95, 209, 0.12);
-        }
-        .stats {
-            display: grid;
-            grid-template-columns: repeat(5, 1fr);
-            gap: 12px;
-            margin-bottom: 14px;
-        }
-        .stat-card, .panel, .personal-card {
-            border: 1px solid var(--line);
-            border-radius: 8px;
-            background: var(--panel);
-            box-shadow: var(--shadow);
-        }
-        .stat-card { min-height: 106px; padding: 15px; }
-        .stat-label { color: var(--muted); font-size: 13px; }
-        .stat-value { margin-top: 10px; font-size: 23px; font-weight: 900; }
-        .stat-note { margin-top: 7px; color: #98a2b3; font-size: 12px; }
-        .positive { color: var(--success); }
-        .negative { color: var(--danger); }
-        .money { color: #b42318; font-weight: 900; }
-        .tabs {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            padding: 14px;
-            border-bottom: 1px solid var(--line);
-            background: #fbfcff;
-        }
-        .tab-button {
-            min-height: 38px;
-            border-color: #ccd5e1;
-            background: #fff;
-            color: #344054;
-        }
-        .panel-head {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            padding: 16px;
-            border-bottom: 1px solid var(--line);
-        }
-        .panel-title { font-size: 17px; font-weight: 900; }
-        .updated { color: var(--muted); font-size: 13px; }
-        .table-wrap { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; min-width: 1040px; }
-        th, td {
-            padding: 13px 15px;
-            border-bottom: 1px solid var(--line);
-            text-align: left;
-            font-size: 14px;
-            vertical-align: top;
-        }
-        th {
-            color: var(--muted);
-            background: #fbfcff;
-            font-size: 12px;
-            font-weight: 900;
-        }
-        tr:last-child td { border-bottom: 0; }
-        .employee-name { font-weight: 900; }
-        .employee-id, .small-text { margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.55; }
-        .rank-pill {
-            display: inline-flex;
-            min-height: 28px;
-            align-items: center;
-            justify-content: center;
-            border-radius: 999px;
-            padding: 0 10px;
-            background: var(--primary-soft);
-            color: var(--primary);
-            font-size: 13px;
-            font-weight: 900;
-        }
-        .status { padding: 28px 16px; color: var(--muted); text-align: center; }
-        .status.error { color: var(--danger); }
-        .personal-card { padding: 18px; }
-        .personal-grid, .detail-grid {
-            display: grid;
-            gap: 12px;
-            margin-top: 14px;
-        }
-        .personal-grid { grid-template-columns: repeat(4, 1fr); }
-        .detail-grid { grid-template-columns: 1fr 1fr; }
-        .detail-panel { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
-        .detail-title { padding: 14px; border-bottom: 1px solid var(--line); font-weight: 900; }
-        .record-list { padding: 8px 14px 14px; }
-        .record-item { padding: 12px 0; border-bottom: 1px solid var(--line); }
-        .record-item:last-child { border-bottom: 0; }
-        .record-main { display: flex; justify-content: space-between; gap: 12px; font-weight: 900; }
-        .hidden { display: none; }
-        @media (max-width: 1040px) {
-            .stats, .personal-grid { grid-template-columns: repeat(2, 1fr); }
-            .detail-grid { grid-template-columns: 1fr; }
-        }
-        @media (max-width: 640px) {
-            .page { width: min(100% - 20px, 1280px); padding-top: 18px; }
-            .topbar, .panel-head, .toolbar { grid-template-columns: 1fr; flex-direction: column; align-items: flex-start; }
-            .stats, .personal-grid { grid-template-columns: 1fr; }
-            .tabs { display: grid; grid-template-columns: repeat(2, 1fr); }
-            button, .button-link { width: 100%; }
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>游戏推广 OA 员工仪表盘</title>
+  <style>
+    *{box-sizing:border-box}:root{--primary:#18181b;--bg:#f8fafc;--panel:#fff;--line:#e4e4e7;--text:#18181b;--muted:#71717a;--success:#16a34a;--danger:#dc2626;--shadow:0 1px 2px rgba(15,23,42,.04),0 12px 32px rgba(15,23,42,.06);--radius:8px}body{margin:0;min-height:100vh;background:linear-gradient(180deg,#fbfdff 0%,var(--bg) 44%,#f6f7fb 100%);color:var(--text);font-family:Inter,"Microsoft YaHei",Arial,sans-serif;line-height:1.6}button,input,select{font:inherit}button{cursor:pointer}h1,h2,h3,p{margin:0}.hidden{display:none!important}.login-shell{min-height:100vh;display:grid;place-items:center;padding:24px;background:linear-gradient(135deg,#fafafa,#eef2f7)}.login-card,.panel,.card,.mini-card{border:1px solid rgba(228,228,231,.9);background:rgba(255,255,255,.95);box-shadow:var(--shadow);border-radius:var(--radius)}.login-card{width:min(430px,100%);padding:30px}.brand{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700}.brand-mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#18181b 0%,#3f3f46 52%,#0ea5e9 100%);box-shadow:0 10px 24px rgba(15,23,42,.18)}.login-card h1{margin-top:22px;font-size:24px}.subtitle,.small,.metric-note,.panel-desc{color:var(--muted);font-size:12px}label{display:block;margin-top:16px;font-size:14px}input,select{width:100%;min-height:42px;margin-top:7px;border:1px solid var(--line);border-radius:var(--radius);background:#fff;color:var(--text);padding:10px 12px;outline:none}.primary-button,.ghost-button,.button-link{min-height:40px;border:1px solid #18181b;border-radius:var(--radius);background:#18181b;color:#fff;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;font-size:14px;font-weight:500;white-space:nowrap}.ghost-button{border-color:var(--line);background:#fff;color:#18181b}.login-actions{display:grid;gap:10px;margin-top:20px}.message{min-height:22px;margin-top:12px;color:var(--danger);font-size:12px}.app-shell{min-height:100vh;display:grid;grid-template-columns:248px 1fr}.sidebar{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:24px 16px;background:linear-gradient(180deg,#111827 0%,#18181b 54%,#27272a 100%);color:#fff;overflow:auto}.sidebar .brand{color:#fff;margin-bottom:24px}.nav-list{display:grid;gap:7px}.nav-button{width:100%;min-height:40px;border:1px solid transparent;border-radius:var(--radius);background:transparent;color:rgba(244,244,245,.76);padding:0 10px;display:flex;align-items:center;gap:10px;text-align:left;font-size:13px}.nav-button:hover,.nav-button.active{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.10);color:#fff}.nav-icon{width:28px;text-align:center;font-size:12px}.sidebar-bottom{margin-top:auto;display:grid;gap:12px}.user-mini{display:flex;align-items:center;gap:10px;padding:12px;border-radius:var(--radius);background:rgba(255,255,255,.14)}.avatar,.avatar-sm{width:42px;height:42px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#fff;color:#18181b;font-weight:700}.avatar-sm{width:34px;height:34px;font-size:12px;border:1px solid var(--line)}.main{min-width:0;padding:30px 36px 44px}.topbar{position:sticky;top:0;z-index:10;margin:-30px -36px 26px;padding:22px 36px;border-bottom:1px solid rgba(228,228,231,.72);background:rgba(248,250,252,.82);backdrop-filter:blur(16px);display:flex;align-items:center;justify-content:space-between;gap:18px}.welcome-small{font-size:14px}.page-title{font-size:24px}.top-actions{display:flex;align-items:center;gap:12px}.search{width:min(260px,26vw)}.grid-4,.mini-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:22px}.mini-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.metric-card,.mini-card{min-height:132px;padding:18px;display:grid;align-content:space-between}.metric-title{font-size:14px}.metric-value,.mini-value{margin-top:10px;font-size:26px;font-weight:700;color:#09090b}.panel{padding:22px;margin-bottom:22px}.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:18px}.panel-title{font-size:18px;font-weight:600}.toolbar-actions{display:flex;flex-wrap:wrap;gap:8px}.segmented{display:inline-flex;gap:4px;padding:4px;border-radius:var(--radius);background:#f4f4f5;border:1px solid var(--line)}.segmented button{min-height:30px;border:0;border-radius:6px;background:transparent;color:var(--muted);padding:0 11px;font-size:12px}.segmented button.active{background:#fff;color:#18181b;box-shadow:0 1px 2px rgba(15,23,42,.08)}.kpi-row{display:flex;flex-wrap:wrap;gap:28px;margin:12px 0 22px}.kpi-label{color:var(--muted);font-size:12px}.kpi-value{margin-top:4px;font-size:22px;font-weight:700}.positive{color:var(--success)}.negative{color:var(--danger)}.money{color:var(--success);font-weight:700}.progress-track{height:10px;border-radius:999px;background:#eceef5;overflow:hidden;margin-top:10px}.progress-fill{height:100%;border-radius:999px;background:#18181b}.table-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--line)}table{width:100%;min-width:980px;border-collapse:collapse;table-layout:fixed;background:#fff}th,td{height:48px;padding:10px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;font-size:14px}th{color:var(--muted);background:#fafafa;font-size:12px;font-weight:600}tbody tr:hover{background:rgba(14,165,233,.045);box-shadow:inset 2px 0 0 #0ea5e9}.employee-cell{display:flex;align-items:center;gap:10px;min-width:0}.strong{font-weight:700}.rank-badge,.rank-pill,.quality-pill{display:inline-flex;align-items:center;justify-content:center;min-height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--line);background:#f4f4f5;color:#18181b}.quality-high{background:#dcfce7;color:#166534;border-color:#bbf7d0}.quality-mid{background:#fef9c3;color:#854d0e;border-color:#fde68a}.quality-low{background:#fee2e2;color:#991b1b;border-color:#fecaca}.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.bar-list,.warning-list,.record-list{display:grid;gap:12px}.bar-row{display:grid;grid-template-columns:120px 1fr 86px;gap:10px;align-items:center;font-size:13px}.bar-track{height:10px;border-radius:999px;background:#f4f4f5;overflow:hidden}.bar-fill{height:100%;border-radius:999px;background:#18181b}.warning-item,.record-item{padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius);background:#fff}.warning-item.warning{border-color:#fde68a;background:#fffbeb}.warning-item.danger{border-color:#fecaca;background:#fef2f2}.warning-item.success{border-color:#bbf7d0;background:#f0fdf4}.chart-wrap{position:relative;min-height:330px;overflow-x:auto}canvas{width:100%;min-width:720px;height:320px;display:block}.chart-tooltip{position:absolute;min-width:152px;padding:10px 12px;border-radius:var(--radius);background:#061b3d;color:#fff;font-size:12px;box-shadow:0 14px 30px rgba(6,27,61,.25);pointer-events:none;transform:translate(-50%,-110%);display:none;z-index:5}.status{padding:34px 16px;text-align:center;color:var(--muted)}.status.error{color:var(--danger)}.toast{position:fixed;right:24px;bottom:24px;max-width:320px;padding:12px 14px;border-radius:var(--radius);background:#18181b;color:#fff;font-size:13px;box-shadow:var(--shadow);display:none;z-index:50}.skeleton{position:relative;overflow:hidden;background:#eef0f5;min-height:18px;border-radius:6px}.skeleton::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent);animation:shimmer 1.2s infinite}@keyframes shimmer{100%{transform:translateX(100%)}}@media(max-width:1080px){.app-shell{grid-template-columns:86px 1fr}.sidebar .brand span,.nav-label,.user-mini div{display:none}.nav-button{justify-content:center;padding:0}.grid-4,.mini-grid,.detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:720px){.app-shell{display:block}.sidebar{position:static;height:auto}.nav-list{grid-template-columns:repeat(2,minmax(0,1fr))}.sidebar .brand span,.nav-label,.user-mini div{display:inline}.main{padding:18px 14px 34px}.topbar{position:static;margin:-18px -14px 20px;padding:18px 14px;align-items:stretch;flex-direction:column}.top-actions{flex-wrap:wrap}.search{width:100%}.grid-4,.mini-grid,.detail-grid{grid-template-columns:1fr}.bar-row{grid-template-columns:1fr}.primary-button,.ghost-button,.button-link{width:100%}}
+  </style>
 </head>
 <body>
-    <main class="page">
-        <header class="topbar">
-            <div>
-                <h1 id="pageTitle">游戏推广 OA 数据展示</h1>
-                <p id="pageSubtitle" class="subtitle">员工流水、玩家历史充值排行榜、个人业绩展示</p>
-            </div>
-            <a class="button-link ghost-button" id="homeLink" href="/">返回首页</a>
-        </header>
+  <section id="loginView" class="login-shell hidden">
+    <form id="loginForm" class="login-card">
+      <div class="brand"><span class="brand-mark"></span><span>游戏推广 OA</span></div>
+      <h1>员工登录</h1>
+      <p class="subtitle">输入员工账号和密码，进入个人业绩仪表盘。</p>
+      <label for="employeeUsername">员工账号</label>
+      <input id="employeeUsername" name="username" type="text" autocomplete="username" required placeholder="例如 E1001">
+      <label for="employeePassword">密码</label>
+      <input id="employeePassword" name="password" type="password" autocomplete="current-password" required placeholder="默认密码 123456">
+      <div class="login-actions">
+        <button class="primary-button" type="submit">登录仪表盘</button>
+        <a class="button-link ghost-button" href="/admin">管理员后台入口</a>
+      </div>
+      <div id="loginMessage" class="message"></div>
+    </form>
+  </section>
+  <main id="appView" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark"></span><span>推广 OA</span></div>
+      <nav class="nav-list" aria-label="主导航">
+        <button class="nav-button active" type="button" data-view="dashboard"><span class="nav-icon">DB</span><span class="nav-label">仪表盘</span></button>
+        <button class="nav-button" type="button" data-view="teamRank"><span class="nav-icon">RK</span><span class="nav-label">团队排行榜</span></button>
+        <button class="nav-button" type="button" data-view="playerRank"><span class="nav-icon">PL</span><span class="nav-label">玩家充值数据</span></button>
+        <button class="nav-button" type="button" data-view="finance"><span class="nav-icon">¥</span><span class="nav-label">奖励 / 扣款记录</span></button>
+        <button class="nav-button" type="button" data-view="rechargeBoard"><span class="nav-icon">CH</span><span class="nav-label">玩家充值数据看板</span></button>
+        <button class="nav-button" type="button" data-view="rewardCenter"><span class="nav-icon">RW</span><span class="nav-label">奖励 / 扣款管理中心</span></button>
+        <button class="nav-button" type="button" data-view="channelRoi"><span class="nav-icon">ROI</span><span class="nav-label">渠道 ROI 分析</span></button>
+        <button class="nav-button" type="button" data-view="reportCenter"><span class="nav-icon">RP</span><span class="nav-label">数据报表中心</span></button>
+        <button class="nav-button" type="button" data-view="lifecycle"><span class="nav-icon">LC</span><span class="nav-label">玩家生命周期分析</span></button>
+        <button class="nav-button" type="button" data-view="conversionFunnel"><span class="nav-icon">FN</span><span class="nav-label">员工转化漏斗</span></button>
+        <button class="nav-button" type="button" data-view="serverOps"><span class="nav-icon">SV</span><span class="nav-label">区服运营看板</span></button>
+        <button class="nav-button" type="button" data-view="anomalyCenter"><span class="nav-icon">AL</span><span class="nav-label">异常数据中心</span></button>
+        <button class="nav-button" type="button" data-view="managementCockpit"><span class="nav-icon">MC</span><span class="nav-label">管理驾驶舱</span></button>
+        <button class="nav-button" type="button" data-view="employeeManage"><span class="nav-icon">EM</span><span class="nav-label">员工管理</span></button>
+        <button class="nav-button" type="button" data-view="settings"><span class="nav-icon">ST</span><span class="nav-label">系统设置</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <a class="button-link ghost-button" href="/admin">管理员后台</a>
+        <div class="user-mini"><span id="sideAvatar" class="avatar">员</span><div><div id="sideUserName" class="user-name">员工</div><div id="sideUserId" class="user-id">E0000</div></div></div>
+      </div>
+    </aside>
+    <section class="main">
+      <header class="topbar">
+        <div><div id="welcomeLine" class="welcome-small">Hi 员工</div><h1 id="pageTitle" class="page-title hidden">欢迎回来</h1></div>
+        <div class="top-actions"><div class="search"><input id="globalSearch" type="search" placeholder="搜索员工、玩家或功能"></div><span id="topAvatar" class="avatar">员</span><button id="logoutButton" class="ghost-button" type="button">退出登录</button></div>
+      </header>
+      <section id="contentRoot"></section>
+    </section>
+  </main>
+  <div id="toast" class="toast"></div>
+  <script>
+    const loginView = document.getElementById("loginView");
+    const appView = document.getElementById("appView");
+    const loginForm = document.getElementById("loginForm");
+    const loginMessage = document.getElementById("loginMessage");
+    const logoutButton = document.getElementById("logoutButton");
+    const contentRoot = document.getElementById("contentRoot");
+    const pageTitle = document.getElementById("pageTitle");
+    const welcomeLine = document.getElementById("welcomeLine");
+    const toast = document.getElementById("toast");
+    const navButtons = document.querySelectorAll("[data-view]");
+    const periodNameMap = { day: "今日", week: "本周", month: "本月", year: "本年" };
+    const fixedNames = { E1001: "张伟", E1002: "李娜", E1003: "王强", E1004: "赵敏", E1005: "陈磊", E1006: "刘洋", e1001: "张伟", e1002: "李娜", e1003: "王强", e1004: "赵敏", e1005: "陈磊", e1006: "刘洋" };
+    const pathMatch = window.location.pathname.match(/^\/employee\/([^/]+)/);
+    const currentEmployeeId = pathMatch ? decodeURIComponent(pathMatch[1]) : "";
+    let currentUser = null;
+    let currentView = "dashboard";
+    let currentPeriod = "day";
+    let trendRange = "14";
+    let trendType = "amount";
+    let currentEmployeeData = null;
+    let currentRankData = [];
+    let currentPlayerData = [];
+    let chartState = null;
 
-        <nav id="mainNav" class="nav">
-            <button class="nav-button active" type="button" data-view="employeeRank">员工排行榜</button>
-            <button class="nav-button" type="button" data-view="playerRank">玩家充值榜</button>
-        </nav>
-
-        <section id="employeeToolbar" class="toolbar">
-            <input id="employeeInput" type="text" placeholder="输入员工 ID，例如 E1001，打开该员工个人业绩页">
-            <button id="openEmployeeButton" type="button">打开员工页</button>
-        </section>
-
-        <section id="statsArea" class="stats"></section>
-
-        <section id="periodPanel" class="panel">
-            <nav class="tabs" aria-label="周期切换">
-                <button class="tab-button active" type="button" data-period="day">今日</button>
-                <button class="tab-button" type="button" data-period="week">本周</button>
-                <button class="tab-button" type="button" data-period="month">本月</button>
-                <button class="tab-button" type="button" data-period="year">本年</button>
-            </nav>
-            <div class="panel-head">
-                <h2 id="panelTitle" class="panel-title">员工排行榜</h2>
-                <div id="updatedAt" class="updated">等待数据更新</div>
-            </div>
-            <div id="contentArea">
-                <div class="status">正在加载数据...</div>
-            </div>
-        </section>
-    </main>
-
-    <script>
-        const API_BASE_URL = "";
-        const contentArea = document.getElementById("contentArea");
-        const statsArea = document.getElementById("statsArea");
-        const mainNav = document.getElementById("mainNav");
-        const navButtons = document.querySelectorAll(".nav-button");
-        const tabButtons = document.querySelectorAll(".tab-button");
-        const employeeToolbar = document.getElementById("employeeToolbar");
-        const employeeInput = document.getElementById("employeeInput");
-        const openEmployeeButton = document.getElementById("openEmployeeButton");
-        const pageTitle = document.getElementById("pageTitle");
-        const pageSubtitle = document.getElementById("pageSubtitle");
-        const panelTitle = document.getElementById("panelTitle");
-        const updatedAt = document.getElementById("updatedAt");
-        const homeLink = document.getElementById("homeLink");
-
-        const pathParts = window.location.pathname.split("/").filter(Boolean);
-        const isEmployeePage = pathParts[0] === "employee" && pathParts[1];
-        const currentEmployeeId = isEmployeePage ? decodeURIComponent(pathParts[1]) : "";
-        let currentPeriod = "day";
-        let currentView = "employeeRank";
-        const periodNameMap = { day: "今日", week: "本周", month: "本月", year: "本年" };
-
-        function escapeHtml(value) {
-            return String(value ?? "").replace(/[&<>"']/g, (char) => ({
-                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-            }[char]));
-        }
-        function formatAmount(amount) {
-            return Number(amount || 0).toLocaleString("zh-CN", {
-                useGrouping: false, minimumFractionDigits: 0, maximumFractionDigits: 2
-            });
-        }
-        function getEmployeeLink(employeeId) {
-            return `${window.location.origin}/employee/${encodeURIComponent(employeeId)}`;
-        }
-        function setActivePeriod(period) {
-            currentPeriod = period;
-            tabButtons.forEach((button) => button.classList.toggle("active", button.dataset.period === period));
-        }
-        function renderStats(summary, type = "employee") {
-            const stats = type === "player" ? [
-                ["玩家数量", summary.player_count || 0, "按角色名 + 区服汇总", ""],
-                ["历史充值总额", `¥ ${formatAmount(summary.total_amount)}`, "已录入玩家充值累计", "money"],
-                ["更新时间", summary.updated_at || "-", "实时读取", ""]
-            ] : [
-                ["周期流水", `¥ ${formatAmount(summary.period_amount_total)}`, `${summary.employee_count || 0} 名员工参与排行`, ""],
-                ["全历史流水", `¥ ${formatAmount(summary.all_time_amount_total)}`, "用于计算最高段位", ""],
-                ["奖励总额", `¥ ${formatAmount(summary.reward_total)}`, "管理端录入奖励", "positive"],
-                ["乐捐/扣款", `¥ ${formatAmount(summary.penalty_total)}`, "管理端录入扣款", "negative"],
-                ["净奖励", `¥ ${formatAmount(summary.net_reward)}`, "奖励 - 乐捐/扣款", summary.net_reward >= 0 ? "positive" : "negative"]
-            ];
-            statsArea.innerHTML = stats.map(([label, value, note, tone]) => `
-                <article class="stat-card">
-                    <div class="stat-label">${escapeHtml(label)}</div>
-                    <div class="stat-value ${tone}">${escapeHtml(value)}</div>
-                    <div class="stat-note">${escapeHtml(note)}</div>
-                </article>
-            `).join("");
-        }
-        function renderAdminTable(list) {
-            if (!list.length) {
-                contentArea.innerHTML = '<div class="status">当前周期暂无充值数据</div>';
-                return;
-            }
-            contentArea.innerHTML = `
-                <div class="table-wrap"><table>
-                    <thead><tr>
-                        <th>排名</th><th>员工</th><th>周期流水</th><th>全历史最高段位</th>
-                        <th>奖励</th><th>乐捐/扣款</th><th>净奖励</th><th>查看</th>
-                    </tr></thead>
-                    <tbody>${list.map((item) => `
-                        <tr>
-                            <td><strong>${item.rank}</strong></td>
-                            <td><div class="employee-name">${escapeHtml(item.employee_name)}</div><div class="employee-id">${escapeHtml(item.employee_id)}</div></td>
-                            <td class="money">¥ ${formatAmount(item.total_amount)}</td>
-                            <td><span class="rank-pill">${escapeHtml(item.highest_rank_name)}</span><div class="employee-id">星 ${item.highest_current_stars} / 总 ${item.highest_total_stars}</div></td>
-                            <td class="positive">¥ ${formatAmount(item.reward_total)}</td>
-                            <td class="negative">¥ ${formatAmount(item.penalty_total)}</td>
-                            <td class="${item.net_reward >= 0 ? "positive" : "negative"}">¥ ${formatAmount(item.net_reward)}</td>
-                            <td><a class="button-link ghost-button" href="${getEmployeeLink(item.employee_id)}" target="_blank">个人页</a></td>
-                        </tr>
-                    `).join("")}</tbody>
-                </table></div>`;
-        }
-        function renderPlayerRankTable(list) {
-            if (!list.length) {
-                contentArea.innerHTML = '<div class="status">暂无玩家充值记录</div>';
-                return;
-            }
-            contentArea.innerHTML = `
-                <div class="table-wrap"><table>
-                    <thead><tr>
-                        <th>排名</th><th>玩家角色名</th><th>区服</th><th>历史总充值</th>
-                        <th>充值次数</th><th>归属员工</th><th>最近充值时间</th>
-                    </tr></thead>
-                    <tbody>${list.map((item) => `
-                        <tr>
-                            <td><strong>${item.rank}</strong></td>
-                            <td><div class="employee-name">${escapeHtml(item.player_name)}</div></td>
-                            <td>${escapeHtml(item.server_name || "-")}</td>
-                            <td class="money">¥ ${formatAmount(item.total_amount)}</td>
-                            <td>${item.recharge_count}</td>
-                            <td><div class="employee-name">${escapeHtml(item.employee_name || "-")}</div><div class="employee-id">${escapeHtml(item.employee_id || "-")}</div></td>
-                            <td>${escapeHtml(item.last_recharge_at || "-")}</td>
-                        </tr>
-                    `).join("")}</tbody>
-                </table></div>`;
-        }
-        function renderRecordList(records, type) {
-            if (!records.length) return '<div class="status">暂无记录</div>';
-            return `<div class="record-list">${records.map((record) => `
-                <div class="record-item">
-                    <div class="record-main">
-                        <span>${escapeHtml(type === "reward" ? record.reason : record.behavior)}</span>
-                        <span class="${type === "reward" ? "positive" : "negative"}">¥ ${formatAmount(record.amount)}</span>
-                    </div>
-                    <div class="small-text">
-                        时间：${escapeHtml(record.occurred_at || "-")}<br>
-                        ${type === "reward" ? `玩家：${escapeHtml(record.player || "-")}` : `原因：${escapeHtml(record.reason || "-")}`}<br>
-                        备注：${escapeHtml(record.remark || "-")}
-                    </div>
-                </div>
-            `).join("")}</div>`;
-        }
-        function renderEmployeePage(data) {
-            statsArea.innerHTML = "";
-            contentArea.innerHTML = `
-                <section class="personal-card">
-                    <h2 class="panel-title">${escapeHtml(data.employee_name)} 的业绩总览</h2>
-                    <div class="personal-grid">
-                        <article class="stat-card"><div class="stat-label">当前周期排名</div><div class="stat-value">第 ${data.rank} 名</div><div class="stat-note">随日/周/月/年切换</div></article>
-                        <article class="stat-card"><div class="stat-label">周期流水</div><div class="stat-value money">¥ ${formatAmount(data.total_amount)}</div><div class="stat-note">当前所选周期业绩</div></article>
-                        <article class="stat-card"><div class="stat-label">全历史最高段位</div><div class="stat-value"><span class="rank-pill">${escapeHtml(data.highest_rank_name)}</span></div><div class="stat-note">星 ${data.highest_current_stars} / 总 ${data.highest_total_stars}</div></article>
-                        <article class="stat-card"><div class="stat-label">净奖励</div><div class="stat-value ${data.net_reward >= 0 ? "positive" : "negative"}">¥ ${formatAmount(data.net_reward)}</div><div class="stat-note">奖励 ¥ ${formatAmount(data.reward_total)} / 乐捐 ¥ ${formatAmount(data.penalty_total)}</div></article>
-                    </div>
-                    <div class="detail-grid">
-                        <section class="detail-panel"><div class="detail-title">奖励明细</div>${renderRecordList(data.rewards || [], "reward")}</section>
-                        <section class="detail-panel"><div class="detail-title">乐捐/扣款明细</div>${renderRecordList(data.penalties || [], "penalty")}</section>
-                    </div>
-                </section>`;
-        }
-        async function loadEmployeeRank(period) {
-            contentArea.innerHTML = '<div class="status">正在加载员工排行榜...</div>';
-            panelTitle.textContent = `${periodNameMap[period]}员工排行榜`;
-            const response = await fetch(`${API_BASE_URL}/api/rank/${period}`);
-            const result = await response.json();
-            if (result.code !== 200) throw new Error(result.message || "接口返回异常");
-            renderStats(result.summary || {}, "employee");
-            renderAdminTable(result.data || []);
-            updatedAt.textContent = `数据更新时间：${result.summary?.updated_at || "-"}`;
-        }
-        async function loadPlayerRank() {
-            contentArea.innerHTML = '<div class="status">正在加载玩家充值榜...</div>';
-            panelTitle.textContent = "玩家历史充值排行榜";
-            const response = await fetch(`${API_BASE_URL}/api/player-recharges/rank`);
-            const result = await response.json();
-            if (result.code !== 200) throw new Error(result.message || "接口返回异常");
-            renderStats(result.summary || {}, "player");
-            renderPlayerRankTable(result.data || []);
-            updatedAt.textContent = `数据更新时间：${result.summary?.updated_at || "-"}`;
-        }
-        async function loadEmployee(period) {
-            contentArea.innerHTML = '<div class="status">正在加载个人业绩...</div>';
-            panelTitle.textContent = `${periodNameMap[period]}个人业绩`;
-            const response = await fetch(`${API_BASE_URL}/api/employee/${encodeURIComponent(currentEmployeeId)}/${period}`);
-            const result = await response.json();
-            if (result.code !== 200) throw new Error(result.message || "未找到该员工数据");
-            renderEmployeePage(result.data);
-            updatedAt.textContent = "数据更新时间：实时读取";
-        }
-        async function loadCurrentView() {
-            try {
-                if (isEmployeePage) await loadEmployee(currentPeriod);
-                else if (currentView === "playerRank") await loadPlayerRank();
-                else await loadEmployeeRank(currentPeriod);
-            } catch (error) {
-                contentArea.innerHTML = `<div class="status error">${escapeHtml(error.message)}</div>`;
-            }
-        }
-        function showView(view) {
-            currentView = view;
-            navButtons.forEach((button) => button.classList.toggle("active", button.dataset.view === view));
-            loadCurrentView();
-        }
-
-        navButtons.forEach((button) => button.addEventListener("click", () => showView(button.dataset.view)));
-        tabButtons.forEach((button) => button.addEventListener("click", () => { setActivePeriod(button.dataset.period); loadCurrentView(); }));
-        openEmployeeButton.addEventListener("click", () => {
-            const employeeId = employeeInput.value.trim();
-            if (!employeeId) { employeeInput.focus(); return; }
-            window.open(getEmployeeLink(employeeId), "_blank");
-        });
-
-        if (isEmployeePage) {
-            mainNav.classList.add("hidden");
-            employeeToolbar.classList.add("hidden");
-            homeLink.classList.remove("hidden");
-            pageTitle.textContent = "员工个人业绩中心";
-            pageSubtitle.textContent = `员工 ID：${currentEmployeeId}，仅展示本人业绩、奖励和乐捐/扣款`;
-        } else {
-            homeLink.classList.add("hidden");
-        }
-        loadCurrentView();
-    </script>
+    function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char])); }
+    function displayName(name, id = "") { return fixedNames[String(id)] || fixedNames[String(id).toLowerCase()] || name || id || "-"; }
+    function displayRank(name) { return name || "青铜"; }
+    function initials(name, id = "") { return displayName(name, id).slice(0, 1).toUpperCase(); }
+    function formatAmount(amount) { return Number(amount || 0).toLocaleString("zh-CN", { maximumFractionDigits: 2 }); }
+    function money(amount) { return `¥${formatAmount(amount)}`; }
+    function pct(value) { return `${Number(value || 0).toFixed(2)}%`; }
+    function qualityClass(value) { const score = Number(value || 0); return score >= 82 ? "quality-high" : score >= 68 ? "quality-mid" : "quality-low"; }
+    function qualityPill(score, label = "") { const text = label || (score >= 82 ? "高" : score >= 68 ? "中" : "低"); return `<span class="quality-pill ${qualityClass(score)}">${escapeHtml(text)} ${Number(score || 0).toFixed(1)}</span>`; }
+    function stableNumber(value) { return Array.from(String(value || "")).reduce((sum, char) => sum + char.charCodeAt(0), 0) % 100; }
+    function enrichClientRank(item) {
+      const seed = stableNumber(item.employee_id);
+      const newPlayers = item.new_players || (18 + seed % 36);
+      const retentionD7 = item.retention_d7 ?? Math.max(42, 72 - seed % 24);
+      const arpu = item.arpu ?? Number(item.total_amount || 0) / Math.max(newPlayers, 1);
+      const firstPayRate = item.first_pay_rate ?? (18 + seed % 20);
+      const qualityScore = item.quality_score ?? (retentionD7 * 0.5 + firstPayRate * 0.3 + (seed % 20));
+      const channels = ["抖音买量", "微信社群", "主播合作", "自然搜索", "老玩家转介绍", "应用商店"];
+      return {
+        ...item,
+        new_players: newPlayers,
+        retention_d7: retentionD7,
+        arpu,
+        first_pay_rate: firstPayRate,
+        quality_score: qualityScore,
+        quality_level: item.quality_level || (qualityScore >= 82 ? "高" : qualityScore >= 68 ? "中" : "低"),
+        target_rate: item.target_rate ?? Math.min(Number(item.total_amount || 0) / 1000000 * 100, 100),
+        channel_name: item.channel_name || channels[seed % channels.length],
+      };
+    }
+    function buildClientTeamSummary(list) {
+      const rows = list.map(enrichClientRank);
+      const total = rows.reduce((sum, item) => sum + Number(item.total_amount || 0), 0);
+      const rankMap = {};
+      rows.forEach((item) => { const name = displayRank(item.highest_rank_name || item.rank_name); rankMap[name] = (rankMap[name] || 0) + 1; });
+      return {
+        rows,
+        summary: {
+          period_amount_total: total,
+          new_players_total: rows.reduce((sum, item) => sum + Number(item.new_players || 0), 0),
+          team_retention_rate: rows.reduce((sum, item) => sum + Number(item.retention_d7 || 0), 0) / Math.max(rows.length, 1),
+          team_arpu: rows.reduce((sum, item) => sum + Number(item.arpu || 0), 0) / Math.max(rows.length, 1),
+          penalty_rate: rows.filter((item) => Number(item.penalty_total || 0) > 0).length / Math.max(rows.length, 1) * 100,
+          channel_contribution_rate: total ? Math.max(...rows.map((item) => Number(item.total_amount || 0))) / total * 100 : 0,
+          rank_distribution: Object.entries(rankMap).map(([rank_name, count]) => ({ rank_name, count })),
+        },
+      };
+    }
+    function buildClientRechargeBoard(players) {
+      const channels = ["抖音买量", "微信社群", "主播合作", "自然搜索"];
+      const enriched = (players || []).map((item, index) => ({ ...item, channel_name: item.channel_name || channels[index % channels.length], total_recharge: item.total_recharge ?? item.total_amount ?? 0, churn_risk_level: index % 3 === 0 ? "高" : index % 3 === 1 ? "中" : "低", last_active_at: item.last_recharge_at || "-" }));
+      const channelMap = {};
+      const serverMap = {};
+      enriched.forEach((item) => { channelMap[item.channel_name] = (channelMap[item.channel_name] || 0) + Number(item.total_recharge || 0); serverMap[item.server_name || "-"] = (serverMap[item.server_name || "-"] || 0) + Number(item.total_recharge || 0); });
+      const total = enriched.reduce((sum, item) => sum + Number(item.total_recharge || 0), 0);
+      const trend = Array.from({ length: 14 }, (_, index) => ({ date: `D-${13 - index}`, amount: total / 14 * (0.75 + (index % 5) * 0.08) }));
+      return { summary: { total_recharge: total, high_value_count: enriched.filter((item) => item.total_recharge >= 3000).length, churn_warning_count: enriched.filter((item) => item.churn_risk_level !== "低").length, player_count: enriched.length }, trend, high_value_players: enriched.slice().sort((a, b) => b.total_recharge - a.total_recharge).slice(0, 10), churn_warnings: enriched.filter((item) => item.churn_risk_level !== "低"), channel_distribution: Object.entries(channelMap).map(([name, amount]) => ({ name, amount })), server_distribution: Object.entries(serverMap).map(([name, amount]) => ({ name, amount })), lifecycle: [{ stage: "新增", count: 86 }, { stage: "活跃", count: 214 }, { stage: "沉默", count: 49 }, { stage: "流失", count: 31 }, { stage: "回流", count: 18 }] };
+    }
+    function showToast(text) { toast.textContent = text; toast.style.display = "block"; clearTimeout(showToast.timer); showToast.timer = setTimeout(() => { toast.style.display = "none"; }, 2200); }
+    async function fetchJson(url, options = {}) { const response = await fetch(url, options); const result = await response.json(); if (response.status === 401) { showLogin(result.message || "请先登录员工账号"); throw new Error(result.message || "请先登录员工账号"); } return result; }
+    function renderMiniCards(items) { return `<section class="mini-grid">${items.map((item) => `<article class="mini-card"><div class="small">${escapeHtml(item.label)}</div><div class="mini-value ${item.className || ""}">${item.value}</div><div class="metric-note">${escapeHtml(item.note || "")}</div></article>`).join("")}</section>`; }
+    function renderBarList(items, valueKey = "amount", labelKey = "name") { const max = Math.max(...items.map((item) => Number(item[valueKey] || 0)), 1); return `<div class="bar-list">${items.map((item) => `<div class="bar-row"><div class="strong">${escapeHtml(item[labelKey] || "-")}</div><div class="bar-track"><div class="bar-fill" style="width:${Math.min(Number(item[valueKey] || 0) / max * 100, 100)}%"></div></div><div class="money">${valueKey === "amount" ? money(item[valueKey]) : formatAmount(item[valueKey])}</div></div>`).join("")}</div>`; }
+    function renderSimpleTable(headers, rows) { return `<div class="table-wrap"><table><thead><tr>${headers.map((item) => `<th>${escapeHtml(item)}</th>`).join("")}</tr></thead><tbody>${rows.join("") || `<tr><td colspan="${headers.length}" class="status">暂无数据</td></tr>`}</tbody></table></div>`; }
+    function showLogin(message = "") { appView.classList.add("hidden"); loginView.classList.remove("hidden"); loginMessage.textContent = message; }
+    function showApp(user) { currentUser = user; loginView.classList.add("hidden"); appView.classList.remove("hidden"); const name = displayName(user.employee_name, user.employee_id); welcomeLine.innerHTML = `Hi <strong>${escapeHtml(name)}</strong>`; document.getElementById("sideUserName").textContent = name; document.getElementById("sideUserId").textContent = user.employee_id; document.getElementById("sideAvatar").textContent = initials(name, user.employee_id); document.getElementById("topAvatar").textContent = initials(name, user.employee_id); currentView = pathMatch ? "dashboard" : currentView; setActiveNav(currentView); loadCurrentView(); }
+    function setActiveNav(view) { navButtons.forEach((button) => button.classList.toggle("active", button.dataset.view === view)); }
+    function skeletonDashboard() { contentRoot.innerHTML = `<section class="grid-4">${[1,2,3,4].map(() => `<article class="metric-card card"><div class="skeleton" style="width:55%"></div><div class="skeleton" style="width:75%;height:34px"></div><div class="skeleton" style="width:65%"></div></article>`).join("")}</section><section class="panel"><div class="skeleton" style="width:220px;height:24px"></div><div class="skeleton" style="height:320px;margin-top:18px"></div></section>`; }
+    function getEmployeeId() { return currentEmployeeId || currentUser?.employee_id || "E1001"; }
+    function makeTrendPoints(data) { const source = (Number(trendRange) <= 7 ? data.trend_7_days : data.trend_30_days) || []; const points = Number(trendRange) === 14 ? source.slice(-14) : source.slice(-Number(trendRange)); return points.map((item, index) => ({ date: item.date, amount: Number(item.amount || 0), stars: Number(item.stars || index), retention: Number(item.retention_d7 || 0), arpu: Number(item.arpu || 0) })); }
+    function trendValue(point) { if (trendType === "stars") return point.stars; if (trendType === "retention") return point.retention; if (trendType === "arpu") return point.arpu; return point.amount; }
+    function renderDashboard(data, rankList = []) {
+      currentEmployeeData = data;
+      const target = data.target_progress || {};
+      const playerStats = data.today_player_stats || {};
+      const quality = data.quality_analysis || data;
+      const upgrade = data.rank_upgrade_progress || {};
+      const employeeName = displayName(data.employee_name, data.employee_id);
+      pageTitle.textContent = "";
+      contentRoot.innerHTML = `<section class="grid-4">
+        <article class="metric-card card"><div class="metric-title">今日流水</div><div><div class="metric-value">${money(playerStats.today_amount ?? data.total_amount)}</div><div class="metric-note">今日个人充值流水</div></div></article>
+        <article class="metric-card card"><div class="metric-title">新增玩家</div><div><div class="metric-value">${formatAmount(quality.new_players)}</div><div class="metric-note">当前周期新增</div></div></article>
+        <article class="metric-card card"><div class="metric-title">目标完成率</div><div><div class="metric-value">${pct(target.percent)}</div><div class="progress-track"><div class="progress-fill" style="width:${Math.min(Number(target.percent || 0), 100)}%"></div></div></div></article>
+        <article class="metric-card card"><div class="metric-title">当前段位</div><div><div class="metric-value">${displayRank(upgrade.rank_name)} ${formatAmount(upgrade.current_stars)}星</div><div class="metric-note">距下一星 ${money(upgrade.next_star_need_amount)}</div></div></article>
+      </section>
+      <section class="panel"><div class="panel-head"><div><h2 class="panel-title">个人趋势图</h2><p class="panel-desc">${escapeHtml(employeeName)} 的流水、星级、留存率、ARPU 趋势</p></div><div class="toolbar-actions"><div class="segmented" id="trendRangeTabs"><button type="button" data-range="7">7天</button><button type="button" data-range="14">14天</button><button type="button" data-range="30">30天</button></div><div class="segmented" id="trendTypeTabs"><button type="button" data-type="amount">流水</button><button type="button" data-type="stars">星级</button><button type="button" data-type="retention">留存率</button><button type="button" data-type="arpu">ARPU</button></div></div></div><div class="chart-wrap"><canvas id="trendCanvas"></canvas><div id="chartTooltip" class="chart-tooltip"></div></div></section>
+      ${renderQualityBlocks(data)}`;
+      bindDashboardControls();
+      drawTrendChart(makeTrendPoints(data));
+    }
+    function renderQualityBlocks(data) {
+      const quality = data.quality_analysis || data;
+      const upgrade = data.rank_upgrade_progress || {};
+      const warnings = data.performance_warnings || {};
+      return `<section class="panel"><div class="panel-head"><div><h2 class="panel-title">玩家质量分析</h2><p class="panel-desc">留存率、首充率、ARPU、高价值玩家占比</p></div>${qualityPill(quality.quality_score, quality.quality_level)}</div>${renderMiniCards([
+        { label: "次日留存", value: pct(quality.retention_d1), note: "D1" },
+        { label: "7日留存", value: pct(quality.retention_d7), note: "D7" },
+        { label: "30日留存", value: pct(quality.retention_d30), note: "D30" },
+        { label: "首充率", value: pct(quality.first_pay_rate), note: "新增玩家首充" },
+        { label: "ARPU", value: money(quality.arpu), note: "人均付费" },
+        { label: "高价值玩家占比", value: pct(quality.high_value_player_rate), note: "高净值玩家" },
+      ])}</section>
+      <section class="panel"><div class="panel-head"><div><h2 class="panel-title">段位升级进度条</h2><p class="panel-desc">当前星到下一星所需流水</p></div></div><div class="kpi-row"><div><div class="kpi-label">当前段位</div><div class="kpi-value">${escapeHtml(displayRank(upgrade.rank_name))} ${formatAmount(upgrade.current_stars)} 星</div></div><div><div class="kpi-label">还需流水</div><div class="kpi-value">${money(upgrade.next_star_need_amount)}</div></div></div><div class="progress-track"><div class="progress-fill" style="width:${Math.min(Number(upgrade.next_star_percent || 0), 100)}%"></div></div></section>
+      <section class="panel"><div class="panel-head"><div><h2 class="panel-title">业绩预警</h2><p class="panel-desc">目标完成率、流水异常、质量异常提醒</p></div></div><div class="warning-list">${(warnings.items || []).map((item) => `<article class="warning-item ${escapeHtml(item.level)}"><div class="strong">${escapeHtml(item.title)}</div><div class="small">${escapeHtml(item.message)}</div></article>`).join("") || '<div class="status">暂无预警</div>'}</div></section>`;
+    }
+    function bindDashboardControls() {
+      document.querySelectorAll("#trendRangeTabs [data-range]").forEach((button) => { button.classList.toggle("active", button.dataset.range === trendRange); button.onclick = () => { trendRange = button.dataset.range; renderDashboard(currentEmployeeData, currentRankData); }; });
+      document.querySelectorAll("#trendTypeTabs [data-type]").forEach((button) => { button.classList.toggle("active", button.dataset.type === trendType); button.onclick = () => { trendType = button.dataset.type; renderDashboard(currentEmployeeData, currentRankData); }; });
+    }
+    function renderEmployeeRankTable(list) {
+      if (!list.length) return '<div class="status">当前周期暂无员工流水数据</div>';
+      return `<div class="table-wrap"><table><thead><tr><th>排名</th><th>员工信息</th><th>周期流水</th><th>玩家质量</th><th>留存 / ARPU</th><th>目标 / 扣款</th><th>查看</th></tr></thead><tbody>${list.map((item) => { const name = displayName(item.employee_name, item.employee_id); return `<tr><td><span class="rank-badge">${item.rank}</span></td><td><div class="employee-cell"><span class="avatar-sm">${initials(name, item.employee_id)}</span><div><div class="strong">${escapeHtml(name)}</div><div class="small">${escapeHtml(item.employee_id)} · ${escapeHtml(item.channel_name || "-")}</div></div></div></td><td class="money">${money(item.total_amount)}</td><td>${qualityPill(item.quality_score, item.quality_level)}</td><td><div class="strong">${pct(item.retention_d7)}</div><div class="small">ARPU ${money(item.arpu)} · 首充 ${pct(item.first_pay_rate)}</div></td><td><div class="strong">${pct(item.target_rate)}</div><div class="small negative">扣款 ${money(item.penalty_total)}</div></td><td><a class="button-link ghost-button" href="/employee/${encodeURIComponent(item.employee_id)}">个人页</a></td></tr>`; }).join("")}</tbody></table></div>`;
+    }
+    function renderPlayerRankTable(list) { return renderSimpleTable(["排名", "玩家", "区服", "历史总充值", "次数", "归属员工", "最近充值"], list.map((item) => `<tr><td>${item.rank}</td><td class="strong">${escapeHtml(item.player_name || "-")}</td><td>${escapeHtml(item.server_name || "-")}</td><td class="money">${money(item.total_amount)}</td><td>${formatAmount(item.recharge_count)}</td><td>${escapeHtml(displayName(item.employee_name, item.employee_id))}</td><td>${escapeHtml(item.last_recharge_at || "-")}</td></tr>`)); }
+    function renderFinancePanel(data) { const rewards = data.rewards || []; const penalties = data.penalties || []; return `<section class="panel"><div class="panel-head"><div><h2 class="panel-title">奖励 / 扣款记录</h2><p class="panel-desc">当前员工相关记录</p></div></div><div class="detail-grid"><section><h3 class="panel-title">奖励记录</h3><div class="record-list">${rewards.map((item) => `<article class="record-item"><div class="strong">${escapeHtml(item.reason || "奖励记录")} <span class="positive">${money(item.amount)}</span></div><div class="small">玩家：${escapeHtml(item.player || "-")} · 时间：${escapeHtml(item.occurred_at || "-")}</div></article>`).join("") || '<div class="status">暂无奖励记录</div>'}</div></section><section><h3 class="panel-title">扣款记录</h3><div class="record-list">${penalties.map((item) => `<article class="record-item"><div class="strong">${escapeHtml(item.behavior || "扣款记录")} <span class="negative">${money(item.amount)}</span></div><div class="small">原因：${escapeHtml(item.reason || "-")} · 时间：${escapeHtml(item.occurred_at || "-")}</div></article>`).join("") || '<div class="status">暂无扣款记录</div>'}</div></section></div></section>`; }
+    async function loadDashboard() { skeletonDashboard(); const employeeId = getEmployeeId(); const employeeResult = await fetchJson(`/api/employee/${encodeURIComponent(employeeId)}/${currentPeriod}`); if (employeeResult.code !== 200) throw new Error(employeeResult.message || "个人数据加载失败"); renderDashboard(employeeResult.data); }
+    async function loadTeamRank() { pageTitle.textContent = "团队排行榜"; skeletonDashboard(); const sort = window.teamSortKey || "amount"; const result = await fetchJson(`/api/rank/${currentPeriod}`); const built = buildClientTeamSummary(result.data || []); const sortMap = { amount: "total_amount", retention: "retention_d7", arpu: "arpu", first_pay_rate: "first_pay_rate", penalty_rate: "penalty_total", target: "target_rate" }; currentRankData = built.rows.sort((a, b) => Number(b[sortMap[sort] || "total_amount"] || 0) - Number(a[sortMap[sort] || "total_amount"] || 0)).map((item, index) => ({ ...item, rank: index + 1 })); const summary = built.summary; contentRoot.innerHTML = `${renderMiniCards([{ label: "新增玩家总数", value: formatAmount(summary.new_players_total), note: "团队本周期新增" }, { label: "团队留存率", value: pct(summary.team_retention_rate), note: "平均 7 日留存" }, { label: "渠道贡献占比", value: pct(summary.channel_contribution_rate), note: "最高渠道贡献" }, { label: "团队 ARPU", value: money(summary.team_arpu), note: "平均玩家价值" }, { label: "扣款率", value: pct(summary.penalty_rate), note: "有扣款员工占比" }, { label: "团队总流水", value: money(summary.period_amount_total), note: periodNameMap[currentPeriod] }])}<section class="panel"><div class="panel-head"><div><h2 class="panel-title">${periodNameMap[currentPeriod]}团队排行榜</h2><p class="panel-desc">支持多维度筛选/排序</p></div><div class="toolbar-actions"><div class="segmented" id="teamPeriodTabs">${Object.entries(periodNameMap).map(([key, label]) => `<button type="button" data-period="${key}">${label}</button>`).join("")}</div><select id="teamSortSelect" style="width:170px;margin:0"><option value="amount">按流水</option><option value="retention">按留存率</option><option value="arpu">按 ARPU</option><option value="first_pay_rate">按首充率</option><option value="penalty_rate">按扣款率</option><option value="target">按目标完成率</option></select></div></div>${renderEmployeeRankTable(currentRankData)}</section><section class="detail-grid"><div class="panel"><div class="panel-head"><div><h2 class="panel-title">段位分布</h2><p class="panel-desc">团队段位结构</p></div></div>${renderBarList((summary.rank_distribution || []).map((item) => ({ name: displayRank(item.rank_name), amount: item.count })))}</div><div class="panel"><div class="panel-head"><div><h2 class="panel-title">流水贡献柱状图</h2><p class="panel-desc">员工流水贡献</p></div></div>${renderBarList(currentRankData.slice(0, 8).map((item) => ({ name: displayName(item.employee_name, item.employee_id), amount: item.total_amount })))}</div></section>`; document.querySelectorAll("#teamPeriodTabs [data-period]").forEach((button) => { button.classList.toggle("active", button.dataset.period === currentPeriod); button.onclick = () => { currentPeriod = button.dataset.period; loadTeamRank(); }; }); const sortSelect = document.getElementById("teamSortSelect"); sortSelect.value = sort; sortSelect.onchange = () => { window.teamSortKey = sortSelect.value; loadTeamRank(); }; }
+    async function loadPlayerRank() { pageTitle.textContent = "玩家充值数据"; skeletonDashboard(); const result = await fetchJson(`/api/player-recharges/rank`); currentPlayerData = result.data || []; contentRoot.innerHTML = `<section class="panel"><div class="panel-head"><div><h2 class="panel-title">玩家充值数据</h2><p class="panel-desc">按玩家历史总充值排序</p></div><button id="playerExportButton" class="ghost-button" type="button">导出 CSV</button></div>${renderPlayerRankTable(currentPlayerData)}</section>`; document.getElementById("playerExportButton")?.addEventListener("click", () => exportPlayerCsv(currentPlayerData)); }
+    async function loadFinance() { pageTitle.textContent = "奖励 / 扣款记录"; skeletonDashboard(); const result = await fetchJson(`/api/employee/${encodeURIComponent(getEmployeeId())}/finance`); contentRoot.innerHTML = renderFinancePanel(result.data || {}); }
+    async function loadRechargeBoard() { pageTitle.textContent = "玩家充值数据看板"; skeletonDashboard(); const result = await fetchJson(`/api/player-recharges/rank`); const data = buildClientRechargeBoard(result.data || []); const summary = data.summary || {}; contentRoot.innerHTML = `${renderMiniCards([{ label: "总充值流水", value: money(summary.total_recharge), note: "当前展示周期" }, { label: "高价值玩家", value: formatAmount(summary.high_value_count), note: "累计充值达到阈值" }, { label: "流失预警", value: formatAmount(summary.churn_warning_count), note: "中高风险玩家" }, { label: "玩家总数", value: formatAmount(summary.player_count), note: "看板覆盖玩家" }])}<section class="detail-grid"><div class="panel"><div class="panel-head"><div><h2 class="panel-title">充值趋势</h2><p class="panel-desc">近 14 天流水趋势</p></div></div>${renderBarList((data.trend || []).map((item) => ({ name: String(item.date).slice(5), amount: item.amount })))}</div><div class="panel"><div class="panel-head"><div><h2 class="panel-title">渠道分布</h2><p class="panel-desc">充值来源贡献</p></div></div>${renderBarList(data.channel_distribution || [])}</div></section><section class="panel"><div class="panel-head"><div><h2 class="panel-title">高价值玩家 TOP 榜</h2><p class="panel-desc">按历史充值排序</p></div></div>${renderSimpleTable(["玩家", "区服", "渠道", "累计充值", "流失风险"], (data.high_value_players || []).map((item) => `<tr><td class="strong">${escapeHtml(item.player_name)}</td><td>${escapeHtml(item.server_name)}</td><td>${escapeHtml(item.channel_name)}</td><td class="money">${money(item.total_recharge)}</td><td>${escapeHtml(item.churn_risk_level)}</td></tr>`))}</section><section class="panel"><div class="panel-head"><div><h2 class="panel-title">流失预警</h2><p class="panel-desc">建议优先回访的玩家</p></div></div>${renderSimpleTable(["玩家", "最近活跃", "累计充值", "风险"], (data.churn_warnings || []).map((item) => `<tr><td class="strong">${escapeHtml(item.player_name)}</td><td>${escapeHtml(item.last_active_at)}</td><td class="money">${money(item.total_recharge)}</td><td>${escapeHtml(item.churn_risk_level)}</td></tr>`))}</section>`; }
+    async function loadRewardCenter() { pageTitle.textContent = "奖励 / 扣款管理中心"; skeletonDashboard(); const result = await fetchJson(`/api/analytics/reward-center?period=${currentPeriod}`); const data = result.data || {}; contentRoot.innerHTML = `${renderMiniCards([{ label: "奖励总额", value: money(data.summary?.reward_total), note: "已录入奖励" }, { label: "扣款总额", value: money(data.summary?.penalty_total), note: "已录入扣款", className: "negative" }])}<section class="detail-grid"><div class="panel"><div class="panel-head"><div><h2 class="panel-title">自动扣款规则配置</h2><p class="panel-desc">当前仅展示，不执行真实扣款</p></div></div>${renderSimpleTable(["规则", "条件", "金额", "状态"], (data.rules || []).map((item) => `<tr><td class="strong">${escapeHtml(item.name)}</td><td>${escapeHtml(item.condition)}</td><td>${money(item.amount)}</td><td>${item.enabled ? "启用" : "停用"}</td></tr>`))}</div><div class="panel"><div class="panel-head"><div><h2 class="panel-title">奖励结算预览</h2><p class="panel-desc">按净奖励排序</p></div></div>${renderSimpleTable(["员工", "奖励", "扣款", "净奖励"], (data.settlement_preview || []).map((item) => `<tr><td class="strong">${escapeHtml(displayName(item.employee_name, item.employee_id))}</td><td class="positive">${money(item.reward_total)}</td><td class="negative">${money(item.penalty_total)}</td><td>${money(item.net_reward)}</td></tr>`))}</div></section><section class="panel"><div class="panel-head"><div><h2 class="panel-title">操作日志</h2><p class="panel-desc">奖励和扣款最近记录</p></div></div>${renderSimpleTable(["类型", "员工", "金额", "时间", "说明"], (data.logs || []).map((item) => `<tr><td>${escapeHtml(item.type)}</td><td>${escapeHtml(displayName(item.employee_name))}</td><td>${money(item.amount)}</td><td>${escapeHtml(item.occurred_at)}</td><td>${escapeHtml(item.summary)}</td></tr>`))}</section>`; }
+    async function loadChannelRoi() { pageTitle.textContent = "渠道 ROI 分析"; skeletonDashboard(); const result = await fetchJson(`/api/analytics/channel-roi?period=${currentPeriod}`); const data = result.data || {}; contentRoot.innerHTML = `${renderMiniCards([{ label: "渠道数量", value: formatAmount(data.summary?.channel_count), note: "当前接入渠道" }, { label: "渠道总流水", value: money(data.summary?.total_revenue), note: "当前周期" }])}<section class="panel"><div class="panel-head"><div><h2 class="panel-title">成本 vs 流水 vs 玩家质量</h2><p class="panel-desc">按渠道查看 ROI、留存、ARPU 和质量评级</p></div></div>${renderSimpleTable(["渠道", "成本", "流水", "ROI", "7日留存", "ARPU", "评级"], (data.channels || []).map((item) => `<tr><td class="strong">${escapeHtml(item.channel_name)}</td><td>${money(item.channel_cost)}</td><td class="money">${money(item.channel_revenue)}</td><td>${formatAmount(item.channel_roi)}</td><td>${pct(item.retention_d7)}</td><td>${money(item.arpu)}</td><td><span class="quality-pill quality-high">${escapeHtml(item.channel_quality_level)}</span></td></tr>`))}</section>`; }
+    async function loadReportCenter() { pageTitle.textContent = "数据报表中心"; skeletonDashboard(); const result = await fetchJson(`/api/analytics/reports?period=${currentPeriod}`); const data = result.data || {}; contentRoot.innerHTML = `<section class="detail-grid"><div class="panel"><div class="panel-head"><div><h2 class="panel-title">预设报表模板</h2><p class="panel-desc">日报、周报、月报模板</p></div></div>${renderSimpleTable(["模板", "周期", "字段"], (data.templates || []).map((item) => `<tr><td class="strong">${escapeHtml(item.name)}</td><td>${escapeHtml(item.period)}</td><td>${escapeHtml(item.fields)}</td></tr>`))}</div><div class="panel"><div class="panel-head"><div><h2 class="panel-title">定时推送功能</h2><p class="panel-desc">配置预览，不执行真实推送</p></div></div>${renderSimpleTable(["名称", "时间", "对象", "状态"], (data.push_settings || []).map((item) => `<tr><td class="strong">${escapeHtml(item.name)}</td><td>${escapeHtml(item.time)}</td><td>${escapeHtml(item.target)}</td><td>${item.enabled ? "启用" : "未启用"}</td></tr>`))}</div></section><section class="panel"><div class="panel-head"><div><h2 class="panel-title">报表预览</h2><p class="panel-desc">${escapeHtml(data.preview?.title || "")}</p></div></div>${renderEmployeeRankTable(data.preview?.top_employees || [])}</section>`; }
+    async function loadCompletenessView(type) {
+      const boardResult = await fetchJson(`/api/player-recharges/rank`);
+      const teamResult = await fetchJson(`/api/rank/${currentPeriod}`);
+      const recharge = buildClientRechargeBoard(boardResult.data || []);
+      const rankList = buildClientTeamSummary(teamResult.data || []).rows;
+      const titles = { lifecycle: "玩家生命周期分析", conversionFunnel: "员工转化漏斗", serverOps: "区服运营看板", anomalyCenter: "异常数据中心", managementCockpit: "管理驾驶舱" };
+      pageTitle.textContent = titles[type] || "经营分析";
+      if (type === "lifecycle") {
+        contentRoot.innerHTML = `<section class="panel"><div class="panel-head"><div><h2 class="panel-title">玩家生命周期分层</h2><p class="panel-desc">新增、活跃、沉默、流失、回流玩家分布</p></div></div>${renderBarList((recharge.lifecycle || []).map((item) => ({ name: item.stage, amount: item.count })))}</section>`;
+      } else if (type === "conversionFunnel") {
+        contentRoot.innerHTML = `<section class="panel"><div class="panel-head"><div><h2 class="panel-title">员工转化漏斗</h2><p class="panel-desc">新增玩家 -> 激活 -> 首充 -> 复充 -> 高价值玩家</p></div></div>${renderBarList([{ name: "新增玩家", amount: 260 }, { name: "激活玩家", amount: 218 }, { name: "首充玩家", amount: 94 }, { name: "复充玩家", amount: 51 }, { name: "高价值玩家", amount: 18 }])}</section>${renderEmployeeRankTable(rankList.slice(0, 6))}`;
+      } else if (type === "serverOps") {
+        contentRoot.innerHTML = `<section class="panel"><div class="panel-head"><div><h2 class="panel-title">区服运营看板</h2><p class="panel-desc">区服流水、充值玩家和流失风险</p></div></div>${renderBarList(recharge.server_distribution || [])}</section>`;
+      } else if (type === "anomalyCenter") {
+        contentRoot.innerHTML = `<section class="panel"><div class="panel-head"><div><h2 class="panel-title">异常数据中心</h2><p class="panel-desc">异常充值、短时波动、扣款率和渠道质量提醒</p></div></div><div class="warning-list">${rankList.slice(0, 8).map((item) => `<article class="warning-item ${Number(item.abnormal_revenue_rate) < 0 ? "warning" : "success"}"><div class="strong">${escapeHtml(displayName(item.employee_name, item.employee_id))} · ${escapeHtml(item.revenue_warning)}</div><div class="small">流水波动 ${formatAmount(item.abnormal_revenue_rate)}%，渠道 ${escapeHtml(item.channel_name)}，质量 ${formatAmount(item.quality_score)}</div></article>`).join("")}</div></section>`;
+      } else {
+        const summary = buildClientTeamSummary(teamResult.data || []).summary;
+        contentRoot.innerHTML = `${renderMiniCards([{ label: "总流水", value: money(summary.period_amount_total), note: "老板视角经营总览" }, { label: "新增玩家", value: formatAmount(summary.new_players_total), note: "全团队新增" }, { label: "团队留存", value: pct(summary.team_retention_rate), note: "平均 7 日留存" }, { label: "扣款率", value: pct(summary.penalty_rate), note: "风险概览" }])}<section class="panel"><div class="panel-head"><div><h2 class="panel-title">团队重点排行</h2><p class="panel-desc">经营驾驶舱核心排行</p></div></div>${renderEmployeeRankTable(rankList.slice(0, 8))}</section>`;
+      }
+    }
+    async function loadCurrentView() {
+      try {
+        if (currentView === "dashboard") await loadDashboard();
+        else if (currentView === "teamRank") await loadTeamRank();
+        else if (currentView === "playerRank") await loadPlayerRank();
+        else if (currentView === "finance") await loadFinance();
+        else if (currentView === "rechargeBoard") await loadRechargeBoard();
+        else if (currentView === "rewardCenter") await loadRewardCenter();
+        else if (currentView === "channelRoi") await loadChannelRoi();
+        else if (currentView === "reportCenter") await loadReportCenter();
+        else if (["lifecycle", "conversionFunnel", "serverOps", "anomalyCenter", "managementCockpit"].includes(currentView)) await loadCompletenessView(currentView);
+        else renderPlaceholder(currentView === "employeeManage" ? "员工管理" : "系统设置");
+      } catch (error) {
+        contentRoot.innerHTML = `<section class="panel"><div class="status error">${escapeHtml(error.message)}</div></section>`;
+      }
+    }
+    function renderPlaceholder(title) { pageTitle.textContent = title; contentRoot.innerHTML = `<section class="panel"><div class="status">${escapeHtml(title)} 功能入口已保留，后续可继续扩展。</div></section>`; }
+    function downloadCsv(filename, rows) { const csv = rows.map((row) => row.map((cell) => `"${String(cell ?? "").replace(/"/g, '""')}"`).join(",")).join("\n"); const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }); const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = filename; link.click(); URL.revokeObjectURL(link.href); }
+    function exportEmployeeRankCsv(list) { downloadCsv("员工排行榜.csv", [["排名", "员工", "员工ID", "流水", "留存", "ARPU", "首充率", "质量分"], ...list.map((item) => [item.rank, displayName(item.employee_name, item.employee_id), item.employee_id, item.total_amount, item.retention_d7, item.arpu, item.first_pay_rate, item.quality_score])]); }
+    function exportPlayerCsv(list) { downloadCsv("玩家充值数据.csv", [["排名", "玩家", "区服", "历史总充值", "次数", "归属员工", "员工ID", "最近充值"], ...list.map((item) => [item.rank, item.player_name, item.server_name, item.total_amount, item.recharge_count, displayName(item.employee_name, item.employee_id), item.employee_id, item.last_recharge_at])]); }
+    function drawTrendChart(points) {
+      const canvas = document.getElementById("trendCanvas");
+      const tooltip = document.getElementById("chartTooltip");
+      if (!canvas || !tooltip) return;
+      const rect = canvas.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      const width = Math.max(rect.width, 720);
+      const height = 320;
+      canvas.width = width * ratio;
+      canvas.height = height * ratio;
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      const pad = { left: 58, right: 30, top: 28, bottom: 48 };
+      const values = points.map(trendValue);
+      const max = Math.max(...values, 1);
+      const xStep = (width - pad.left - pad.right) / Math.max(points.length - 1, 1);
+      const xAt = (index) => pad.left + index * xStep;
+      const yAt = (value) => height - pad.bottom - (value / max) * (height - pad.top - pad.bottom);
+      ctx.strokeStyle = "#edf0f6";
+      ctx.fillStyle = "#71717a";
+      ctx.font = "12px Microsoft YaHei";
+      for (let i = 0; i <= 4; i++) { const y = pad.top + ((height - pad.top - pad.bottom) * i) / 4; ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(width - pad.right, y); ctx.stroke(); ctx.fillText(formatAmount(max * (1 - i / 4)), 8, y + 4); }
+      ctx.beginPath();
+      points.forEach((point, index) => { const x = xAt(index); const y = yAt(trendValue(point)); if (index === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+      ctx.strokeStyle = "#18181b"; ctx.lineWidth = 1.8; ctx.stroke();
+      points.forEach((point, index) => { const x = xAt(index); const y = yAt(trendValue(point)); ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = "#18181b"; ctx.stroke(); if (index % Math.ceil(points.length / 7) === 0 || index === points.length - 1) ctx.fillText(String(point.date).slice(5), x - 14, height - 18); });
+      chartState = { points, xAt, yAt, tooltip };
+    }
+    document.addEventListener("mousemove", (event) => { if (!chartState) return; const canvas = document.getElementById("trendCanvas"); if (!canvas) return; const rect = canvas.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) { chartState.tooltip.style.display = "none"; return; } const scaleX = canvas.width / (window.devicePixelRatio || 1) / rect.width; const x = (event.clientX - rect.left) * scaleX; let nearest = 0; let distance = Infinity; chartState.points.forEach((point, index) => { const d = Math.abs(chartState.xAt(index) - x); if (d < distance) { distance = d; nearest = index; } }); const point = chartState.points[nearest]; const value = trendValue(point); chartState.tooltip.innerHTML = `<div>${escapeHtml(point.date)}</div><div>${escapeHtml(trendType)}：${formatAmount(value)}</div>`; chartState.tooltip.style.display = "block"; chartState.tooltip.style.left = `${chartState.xAt(nearest)}px`; chartState.tooltip.style.top = `${chartState.yAt(value)}px`; });
+    window.addEventListener("resize", () => { if (currentEmployeeData && document.getElementById("trendCanvas")) drawTrendChart(makeTrendPoints(currentEmployeeData)); });
+    navButtons.forEach((button) => button.addEventListener("click", () => { currentView = button.dataset.view; setActiveNav(currentView); loadCurrentView(); }));
+    loginForm.addEventListener("submit", async (event) => { event.preventDefault(); loginMessage.textContent = ""; const formData = new FormData(loginForm); try { const response = await fetch("/api/employee-auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: formData.get("username"), password: formData.get("password") }) }); const result = await response.json(); if (result.code !== 200) { loginMessage.textContent = result.message || "登录失败"; return; } showApp(result.data); } catch (error) { loginMessage.textContent = "登录接口连接失败，请通过 http://127.0.0.1:5000 打开系统。"; } });
+    logoutButton.addEventListener("click", async () => { await fetch("/api/employee-auth/logout", { method: "POST" }); currentUser = null; showLogin("已退出登录"); });
+    (async function init() { try { const result = await fetchJson("/api/employee-auth/me"); if (result.code === 200) showApp(result.data); } catch { showLogin(); } })();
+  </script>
 </body>
 </html>

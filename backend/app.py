@@ -21,6 +21,8 @@ DATA_DIR = Path(os.environ.get("OA_DATA_DIR", BASE_DIR / "data"))
 RECORD_FILE = DATA_DIR / "reward_penalty_records.json"
 PLAYER_RECHARGE_FILE = DATA_DIR / "player_recharge_records.json"
 ADMIN_USER_FILE = DATA_DIR / "admin_users.json"
+EMPLOYEE_USER_FILE = DATA_DIR / "employee_users.json"
+EMPLOYEE_TARGET_FILE = DATA_DIR / "employee_targets.json"
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("OA_SECRET_KEY") or "oa-local-session-" + token_hex(16)
@@ -44,6 +46,8 @@ IMPORT_SECRET = os.environ.get("OA_IMPORT_SECRET", "change-me")
 # 管理端默认账号：首次启动时会写入 data/admin_users.json。
 DEFAULT_ADMIN_USERNAME = os.environ.get("OA_ADMIN_USERNAME", "admin")
 DEFAULT_ADMIN_PASSWORD = os.environ.get("OA_ADMIN_PASSWORD", "admin123456")
+DEFAULT_EMPLOYEE_PASSWORD = os.environ.get("OA_EMPLOYEE_PASSWORD", "123456")
+DEFAULT_MONTHLY_TARGET = Decimal(os.environ.get("OA_DEFAULT_MONTHLY_TARGET", "1000000"))
 
 # 游戏数据库连接配置位置：启用 DATA_SOURCE = "mysql" 后修改这里
 MYSQL_CONFIG = {
@@ -336,6 +340,129 @@ def save_admin_users(users):
         json.dump(users, file, ensure_ascii=False, indent=2)
 
 
+def ensure_employee_user_file():
+    """首次启动时为每个员工生成一个默认登录账号。"""
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    if EMPLOYEE_USER_FILE.exists():
+        return
+
+    users = [
+        {
+            "employee_id": item["employee_id"],
+            "employee_name": item["employee_name"],
+            "username": item["employee_id"],
+            "password_hash": generate_password_hash(DEFAULT_EMPLOYEE_PASSWORD),
+            "role": "employee",
+            "created_at": now_string(),
+        }
+        for item in MOCK_EMPLOYEES
+    ]
+    save_employee_users(users)
+
+
+def load_employee_users():
+    """读取员工账号。"""
+    ensure_employee_user_file()
+    with EMPLOYEE_USER_FILE.open("r", encoding="utf-8-sig") as file:
+        users = json.load(file)
+    return users if isinstance(users, list) else []
+
+
+def save_employee_users(users):
+    """写入员工账号。"""
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    with EMPLOYEE_USER_FILE.open("w", encoding="utf-8") as file:
+        json.dump(users, file, ensure_ascii=False, indent=2)
+
+
+def ensure_employee_target_file():
+    """新增功能：确保员工月度流水目标文件存在，默认每人 100 万。"""
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    if EMPLOYEE_TARGET_FILE.exists():
+        return
+
+    save_employee_targets(
+        {
+            item["employee_id"]: {
+                "employee_id": item["employee_id"],
+                "employee_name": item["employee_name"],
+                "monthly_target": float(DEFAULT_MONTHLY_TARGET),
+                "updated_at": now_string(),
+            }
+            for item in MOCK_EMPLOYEES
+        }
+    )
+
+
+def load_employee_targets():
+    """新增功能：读取员工月度目标，兼容空文件或旧格式。"""
+    ensure_employee_target_file()
+    with EMPLOYEE_TARGET_FILE.open("r", encoding="utf-8-sig") as file:
+        data = json.load(file)
+
+    if isinstance(data, list):
+        data = {str(item.get("employee_id", "")): item for item in data if item.get("employee_id")}
+    if not isinstance(data, dict):
+        data = {}
+    return data
+
+
+def save_employee_targets(targets):
+    """新增功能：保存员工月度目标。"""
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    with EMPLOYEE_TARGET_FILE.open("w", encoding="utf-8") as file:
+        json.dump(targets, file, ensure_ascii=False, indent=2)
+
+
+def get_employee_user(username):
+    """按员工账号或员工 ID 查找员工登录账号。"""
+    username = str(username or "").strip()
+    return next(
+        (
+            user
+            for user in load_employee_users()
+            if user.get("username") == username or str(user.get("employee_id", "")).lower() == username.lower()
+        ),
+        None,
+    )
+
+
+def current_employee_user():
+    """返回当前登录员工。"""
+    employee_id = session.get("employee_id")
+    if not employee_id:
+        return None
+    user = next(
+        (
+            item
+            for item in load_employee_users()
+            if str(item.get("employee_id", "")).lower() == str(employee_id).lower()
+        ),
+        None,
+    )
+    if not user:
+        session.pop("employee_id", None)
+        session.pop("employee_name", None)
+        return None
+    return {
+        "employee_id": user["employee_id"],
+        "employee_name": user.get("employee_name") or user["employee_id"],
+        "role": "employee",
+    }
+
+
+def require_employee(function):
+    """员工展示端接口登录校验。"""
+    @wraps(function)
+    def wrapper(*args, **kwargs):
+        user = current_employee_user()
+        if not user:
+            return jsonify({"code": 401, "message": "请先登录员工账号", "data": None}), 401
+        return function(*args, **kwargs)
+
+    return wrapper
+
+
 def get_admin_user(username):
     """按用户名查找管理员账号。"""
     username = str(username or "").strip()
@@ -534,6 +661,19 @@ def build_player_recharge_rank():
         }
         for index, item in enumerate(sorted_players, start=1)
     ]
+
+
+def build_employee_player_recharge_rank(employee_id, limit=10):
+    """按指定员工归属统计玩家充值排行榜。"""
+    employee_id = str(employee_id or "").lower()
+    employee_players = [
+        item
+        for item in build_player_recharge_rank()
+        if str(item.get("employee_id", "")).lower() == employee_id
+    ][:limit]
+    for index, item in enumerate(employee_players, start=1):
+        item["rank"] = index
+    return employee_players
 
 
 def get_record_by_id(records, record_id):
@@ -748,15 +888,334 @@ def fetch_api_data(start_time, end_time):
     return []
 
 
+def normalize_game_api_row(row):
+    """把真实游戏后台字段转换成 OA 标准字段，兼容常见命名。"""
+    row = row or {}
+    return {
+        "employee_id": row.get("employee_id") or row.get("promoter_id") or row.get("staff_id") or "",
+        "employee_name": row.get("employee_name") or row.get("promoter_name") or row.get("staff_name") or "",
+        "total_amount": row.get("total_amount") or row.get("amount") or row.get("recharge_amount") or 0,
+        "new_players": row.get("new_players") or row.get("new_player_count") or 0,
+        "retention_d1": row.get("retention_d1") or row.get("d1_retention") or 0,
+        "retention_d7": row.get("retention_d7") or row.get("d7_retention") or 0,
+        "retention_d30": row.get("retention_d30") or row.get("d30_retention") or 0,
+        "first_pay_rate": row.get("first_pay_rate") or row.get("first_recharge_rate") or 0,
+        "arpu": row.get("arpu") or 0,
+        "high_value_player_rate": row.get("high_value_player_rate") or 0,
+        "channel_name": row.get("channel_name") or row.get("channel") or "未配置渠道",
+    }
+
+
+def fetch_game_api_data(start_time, end_time):
+    """统一的游戏后台 API 入口；拿到真实 API 文档后只改这里和字段映射。"""
+    return [normalize_game_api_row(row) for row in fetch_api_data(start_time, end_time)]
+
+
 def fetch_recharge_data(start_time, end_time):
     """根据 DATA_SOURCE 配置选择对应的数据拉取方式。"""
     if DATA_SOURCE == "mysql":
         return fetch_mysql_data(start_time, end_time)
 
     if DATA_SOURCE == "api":
-        return fetch_api_data(start_time, end_time)
+        return fetch_game_api_data(start_time, end_time)
 
     return fetch_mock_data(start_time, end_time)
+
+
+def get_rank_thresholds():
+    """新增功能：计算每个段位达成所需的累计流水门槛。"""
+    thresholds = []
+    accumulated_stars = 0
+    for rule in RANK_RULES:
+        thresholds.append(
+            {
+                "rank_name": rule["name"],
+                "required_amount": float(Decimal(accumulated_stars) * STAR_AMOUNT),
+                "required_stars": accumulated_stars,
+            }
+        )
+        if rule["max_stars"] is not None:
+            accumulated_stars += int(rule["max_stars"])
+    return thresholds
+
+
+def build_team_statistics(rank_list):
+    """新增功能：生成团队平均流水、人均流水、扣款率和段位分布。"""
+    employee_count = len(rank_list)
+    period_total = sum(item["total_amount"] for item in rank_list)
+    penalty_count = len([item for item in rank_list if item.get("penalty_total", 0) > 0])
+    rank_distribution = {}
+    for item in rank_list:
+        rank_name = item.get("highest_rank_name") or item.get("rank_name") or "青铜"
+        rank_distribution[rank_name] = rank_distribution.get(rank_name, 0) + 1
+
+    return {
+        "team_average_amount": round(period_total / employee_count, 2) if employee_count else 0,
+        "per_capita_amount": round(period_total / employee_count, 2) if employee_count else 0,
+        "penalty_employee_count": penalty_count,
+        "penalty_rate": round((penalty_count / employee_count) * 100, 2) if employee_count else 0,
+        "new_players_total": int(sum(item.get("new_players", 0) for item in rank_list)),
+        "team_retention_rate": round(sum(item.get("retention_d7", 0) for item in rank_list) / employee_count, 2) if employee_count else 0,
+        "team_arpu": round(sum(item.get("arpu", 0) for item in rank_list) / employee_count, 2) if employee_count else 0,
+        "channel_contribution_rate": round((max([item.get("channel_revenue", 0) for item in rank_list] or [0]) / period_total) * 100, 2) if period_total else 0,
+        "rank_distribution": [
+            {"rank_name": rule["name"], "count": rank_distribution.get(rule["name"], 0)}
+            for rule in RANK_RULES
+        ],
+    }
+
+
+def build_employee_trend(employee_id, days):
+    """新增功能：生成员工近 7 天/30 天流水趋势，手工记录真实汇总，mock 稳定演示。"""
+    employee_id = str(employee_id or "").lower()
+    today = datetime.now().date()
+    points = []
+
+    for offset in range(days - 1, -1, -1):
+        day = today - timedelta(days=offset)
+        start_time = format_datetime(datetime.combine(day, datetime.min.time()))
+        end_time = format_datetime(datetime.combine(day, datetime.max.time()).replace(microsecond=0))
+        amount = Decimal("0")
+
+        raw_data = fetch_recharge_data(start_time, end_time)
+        raw_data = merge_manual_recharges(raw_data, start_time, end_time)
+        for item in raw_data:
+            if str(item.get("employee_id", "")).lower() == employee_id:
+                amount += decimal_amount(item.get("total_amount"))
+
+        quality = build_employee_quality(employee_id, amount)
+        points.append(
+            {
+                "date": day.strftime("%Y-%m-%d"),
+                "amount": float(amount),
+                "retention_d7": quality["retention_d7"],
+                "arpu": quality["arpu"],
+                "stars": int(amount // STAR_AMOUNT),
+            }
+        )
+
+    return points
+
+
+def get_employee_month_amount(employee_id):
+    """新增功能：计算员工本月流水，用于月目标进度条。"""
+    start_time, end_time = get_period_range("month")
+    raw_data = fetch_recharge_data(start_time, end_time)
+    raw_data = merge_manual_recharges(raw_data, start_time, end_time)
+    for item in raw_data:
+        if str(item.get("employee_id", "")).lower() == str(employee_id).lower():
+            return float(decimal_amount(item.get("total_amount")))
+    return 0.0
+
+
+def build_employee_today_player_stats(employee_id):
+    """员工个人页顶部玩家指标；今日新增玩家后续由游戏后台 DPI 数据替换。"""
+    employee_key = str(employee_id or "").lower()
+    today_start, today_end = get_period_range("day")
+    month_start, month_end = get_period_range("month")
+    today_start_dt = datetime.strptime(today_start, "%Y-%m-%d %H:%M:%S")
+    today_end_dt = datetime.strptime(today_end, "%Y-%m-%d %H:%M:%S")
+    month_start_dt = datetime.strptime(month_start, "%Y-%m-%d %H:%M:%S")
+    month_end_dt = datetime.strptime(month_end, "%Y-%m-%d %H:%M:%S")
+
+    today_amount = Decimal("0")
+    raw_data = fetch_recharge_data(today_start, today_end)
+    raw_data = merge_manual_recharges(raw_data, today_start, today_end)
+    for item in raw_data:
+        if str(item.get("employee_id", "")).lower() == employee_key:
+            today_amount += decimal_amount(item.get("total_amount"))
+
+    today_players = set()
+    month_players = set()
+    for record in load_player_recharges():
+        if str(record.get("employee_id", "")).lower() != employee_key:
+            continue
+        player_name = str(record.get("player_name", "")).strip()
+        server_name = str(record.get("server_name", "")).strip()
+        if not player_name:
+            continue
+        try:
+            occurred_at = datetime.strptime(record.get("occurred_at", ""), "%Y-%m-%d %H:%M:%S")
+        except ValueError:
+            continue
+
+        player_key = (player_name, server_name)
+        if today_start_dt <= occurred_at <= today_end_dt:
+            today_players.add(player_key)
+        if month_start_dt <= occurred_at <= month_end_dt:
+            month_players.add(player_key)
+
+    return {
+        "today_amount": float(today_amount),
+        "today_new_player_count": 0,
+        "today_recharge_player_count": len(today_players),
+        "month_recharge_player_count": len(month_players),
+        "new_players": [],
+        "new_player_source": "等待游戏后台 DPI 数据接入",
+    }
+
+
+def stable_index(value):
+    """生成稳定的演示序号，避免 mock 指标每次刷新乱跳。"""
+    return sum(ord(char) for char in str(value or "")) % 100
+
+
+def quality_level(score):
+    if score >= 82:
+        return "高"
+    if score >= 68:
+        return "中"
+    return "低"
+
+
+def build_employee_quality(employee_id, total_amount=0):
+    """员工玩家质量标准模型；真实 API 接入后由后台字段覆盖这些指标。"""
+    seed = stable_index(employee_id)
+    new_players = 18 + seed % 36
+    retention_d1 = round(55 + seed % 23, 2)
+    retention_d7 = round(max(retention_d1 - (10 + seed % 9), 18), 2)
+    retention_d30 = round(max(retention_d7 - (8 + seed % 7), 8), 2)
+    first_pay_rate = round(16 + seed % 22, 2)
+    arpu = round(float(total_amount or 0) / max(new_players, 1), 2)
+    high_value_player_rate = round(6 + seed % 16, 2)
+    quality_score = round(
+        retention_d1 * 0.22
+        + retention_d7 * 0.24
+        + retention_d30 * 0.18
+        + first_pay_rate * 0.18
+        + high_value_player_rate * 0.18,
+        2,
+    )
+    return {
+        "new_players": new_players,
+        "retention_d1": retention_d1,
+        "retention_d7": retention_d7,
+        "retention_d30": retention_d30,
+        "first_pay_rate": first_pay_rate,
+        "arpu": arpu,
+        "high_value_player_rate": high_value_player_rate,
+        "quality_score": quality_score,
+        "quality_level": quality_level(quality_score),
+    }
+
+
+def build_rank_upgrade_progress(all_time_amount):
+    amount = Decimal(str(all_time_amount or 0))
+    current_star_amount = amount % STAR_AMOUNT
+    next_star_need = max(STAR_AMOUNT - current_star_amount, Decimal("0"))
+    percent = (current_star_amount / STAR_AMOUNT * Decimal("100")) if STAR_AMOUNT else Decimal("0")
+    rank_info = calculate_rank(amount)
+    return {
+        "rank_name": rank_info["rank_name"],
+        "current_stars": rank_info["current_stars"],
+        "total_stars": rank_info["total_stars"],
+        "current_star_amount": float(current_star_amount),
+        "next_star_need_amount": float(next_star_need if next_star_need != STAR_AMOUNT else 0),
+        "next_star_percent": float(percent),
+    }
+
+
+def build_employee_warnings(employee_id, total_amount, target_progress, quality):
+    target_rate = float(target_progress.get("percent", 0) or 0)
+    abnormal_rate = round((stable_index(employee_id) % 18) - 6.5, 2)
+    warnings = []
+    if target_rate < 60:
+        warnings.append({"level": "danger", "title": "目标完成偏低", "message": "本月目标完成率低于 60%，建议优先跟进高意向玩家。"})
+    elif target_rate < 85:
+        warnings.append({"level": "warning", "title": "目标进度需关注", "message": "目标完成率暂未达到理想节奏，可增加复充回访。"})
+    else:
+        warnings.append({"level": "success", "title": "目标进度健康", "message": "当前目标进度良好，继续保持充值转化节奏。"})
+    if abnormal_rate < -3:
+        warnings.append({"level": "warning", "title": "流水短期下滑", "message": f"近几日流水波动 {abnormal_rate}%，建议查看渠道和流失玩家。"})
+    if quality["retention_d7"] < 45:
+        warnings.append({"level": "danger", "title": "留存质量偏弱", "message": "7 日留存偏低，建议复盘玩家来源和新手引导。"})
+    return {
+        "target_rate": round(target_rate, 2),
+        "abnormal_revenue_rate": abnormal_rate,
+        "revenue_warning": warnings[0]["title"],
+        "quality_warning": "质量健康" if quality["quality_score"] >= 68 else "质量需优化",
+        "items": warnings,
+    }
+
+
+def enrich_rank_item(item):
+    quality = build_employee_quality(item.get("employee_id"), item.get("total_amount", 0))
+    target = build_employee_target_progress(item.get("employee_id"), item.get("employee_name"))
+    upgrade = build_rank_upgrade_progress(item.get("all_time_amount", item.get("total_amount", 0)))
+    warnings = build_employee_warnings(item.get("employee_id"), item.get("total_amount", 0), target, quality)
+    seed = stable_index(item.get("employee_id"))
+    channel_names = ["抖音买量", "微信社群", "主播合作", "自然搜索", "老玩家转介绍", "应用商店"]
+    item.update(
+        {
+            **quality,
+            "target_rate": warnings["target_rate"],
+            "abnormal_revenue_rate": warnings["abnormal_revenue_rate"],
+            "revenue_warning": warnings["revenue_warning"],
+            "quality_warning": warnings["quality_warning"],
+            "rank_upgrade_progress": upgrade,
+            "channel_name": channel_names[seed % len(channel_names)],
+            "channel_cost": round(float(item.get("total_amount", 0)) * (0.18 + (seed % 9) / 100), 2),
+        }
+    )
+    item["channel_revenue"] = item.get("total_amount", 0)
+    item["channel_roi"] = round(item["channel_revenue"] / max(item["channel_cost"], 1), 2)
+    item["channel_quality_level"] = quality_level(quality["quality_score"])
+    return item
+
+
+def build_employee_target_progress(employee_id, employee_name):
+    """新增功能：读取月目标并计算完成百分比。"""
+    targets = load_employee_targets()
+    target = targets.get(str(employee_id), {})
+    monthly_target = decimal_amount(target.get("monthly_target", DEFAULT_MONTHLY_TARGET))
+    current_amount = Decimal(str(get_employee_month_amount(employee_id)))
+    percent = (current_amount / monthly_target * Decimal("100")) if monthly_target > 0 else Decimal("0")
+    return {
+        "employee_id": employee_id,
+        "employee_name": employee_name,
+        "monthly_target": float(monthly_target),
+        "current_amount": float(current_amount),
+        "percent": float(min(percent, Decimal("999.99"))),
+    }
+
+
+def build_employee_rank_milestones(employee_id, all_time_amount):
+    """新增功能：生成段位成长记录；有逐笔手工充值时尽量推导达成时间。"""
+    employee_id = str(employee_id or "")
+    thresholds = get_rank_thresholds()
+    records = sorted(
+        [
+            item
+            for item in load_player_recharges()
+            if str(item.get("employee_id", "")).lower() == employee_id.lower()
+        ],
+        key=lambda item: item.get("occurred_at", ""),
+    )
+
+    milestones = []
+    running_amount = Decimal("0")
+    reached_at_map = {}
+    for record in records:
+        running_amount += decimal_amount(record.get("amount"))
+        for threshold in thresholds:
+            required = Decimal(str(threshold["required_amount"]))
+            if threshold["rank_name"] not in reached_at_map and running_amount >= required:
+                reached_at_map[threshold["rank_name"]] = record.get("occurred_at") or "手工记录时间未知"
+
+    for threshold in thresholds:
+        required = Decimal(str(threshold["required_amount"]))
+        if Decimal(str(all_time_amount or 0)) < required:
+            continue
+        milestones.append(
+            {
+                "rank_name": threshold["rank_name"],
+                "required_amount": float(required),
+                "reached_at": reached_at_map.get(threshold["rank_name"], "按当前累计流水推算"),
+                "source": "manual" if threshold["rank_name"] in reached_at_map else "estimated",
+            }
+        )
+
+    return milestones
 
 
 def build_rank_list(raw_data):
@@ -800,7 +1259,7 @@ def build_rank_list(raw_data):
         )
 
         rank_list.append(
-            {
+            enrich_rank_item({
                 "rank": index,
                 "employee_id": employee_id,
                 "employee_name": item.get("employee_name", "未命名员工"),
@@ -815,15 +1274,15 @@ def build_rank_list(raw_data):
                 "reward_total": finance["reward_total"],
                 "penalty_total": finance["penalty_total"],
                 "net_reward": finance["net_reward"],
-            }
+            })
         )
 
     return rank_list
 
 
 def build_summary(rank_list):
-    """生成首页顶部指标。"""
-    return {
+    """生成首页顶部指标，并附带新增团队统计指标。"""
+    summary = {
         "period_amount_total": round(sum(item["total_amount"] for item in rank_list), 2),
         "all_time_amount_total": round(sum(item["all_time_amount"] for item in rank_list), 2),
         "reward_total": round(sum(item["reward_total"] for item in rank_list), 2),
@@ -832,9 +1291,183 @@ def build_summary(rank_list):
         "employee_count": len(rank_list),
         "updated_at": now_string(),
     }
+    summary.update(build_team_statistics(rank_list))
+    return summary
+
+
+def get_rank_data_for_period(period):
+    if period not in VALID_PERIODS:
+        period = "month"
+    start_time, end_time = get_period_range(period)
+    raw_data = fetch_recharge_data(start_time, end_time)
+    raw_data = merge_manual_recharges(raw_data, start_time, end_time)
+    return build_rank_list(raw_data)
+
+
+def sorted_rank_data(rank_list, sort_key):
+    sort_map = {
+        "amount": "total_amount",
+        "retention": "retention_d7",
+        "arpu": "arpu",
+        "first_pay_rate": "first_pay_rate",
+        "penalty_rate": "penalty_total",
+        "target": "target_rate",
+        "quality": "quality_score",
+    }
+    key = sort_map.get(sort_key, "total_amount")
+    return sorted(rank_list, key=lambda item: float(item.get(key, 0) or 0), reverse=True)
+
+
+def build_player_profiles():
+    players = []
+    channels = ["抖音买量", "微信社群", "主播合作", "自然搜索", "老玩家转介绍", "应用商店"]
+    servers = ["一区-凌霄", "二区-星河", "三区-赤焰", "四区-云梦"]
+    source = build_player_recharge_rank()
+    for index, item in enumerate(source, start=1):
+        seed = stable_index(item.get("player_name")) + index
+        total = float(item.get("total_amount", 0) or 0)
+        players.append(
+            {
+                "player_id": f"P{10000 + index}",
+                "player_name": item.get("player_name") or f"玩家{index:03d}",
+                "server_name": item.get("server_name") or servers[index % len(servers)],
+                "employee_id": item.get("employee_id", ""),
+                "employee_name": item.get("employee_name", ""),
+                "channel_name": channels[seed % len(channels)],
+                "register_at": (datetime.now() - timedelta(days=seed % 45)).strftime("%Y-%m-%d"),
+                "last_active_at": (datetime.now() - timedelta(days=seed % 12)).strftime("%Y-%m-%d"),
+                "total_recharge": total,
+                "recharge_count": item.get("recharge_count", 0),
+                "is_high_value": total >= 3000,
+                "churn_risk_level": "高" if seed % 10 >= 7 else ("中" if seed % 10 >= 4 else "低"),
+            }
+        )
+    while len(players) < 12:
+        index = len(players) + 1
+        seed = index * 13
+        players.append(
+            {
+                "player_id": f"P{10000 + index}",
+                "player_name": f"演示玩家{index:03d}",
+                "server_name": servers[index % len(servers)],
+                "employee_id": MOCK_EMPLOYEES[index % len(MOCK_EMPLOYEES)]["employee_id"],
+                "employee_name": MOCK_EMPLOYEES[index % len(MOCK_EMPLOYEES)]["employee_name"],
+                "channel_name": channels[seed % len(channels)],
+                "register_at": (datetime.now() - timedelta(days=seed % 45)).strftime("%Y-%m-%d"),
+                "last_active_at": (datetime.now() - timedelta(days=seed % 12)).strftime("%Y-%m-%d"),
+                "total_recharge": float(500 + seed * 37),
+                "recharge_count": 1 + seed % 6,
+                "is_high_value": seed % 3 == 0,
+                "churn_risk_level": "高" if seed % 10 >= 7 else ("中" if seed % 10 >= 4 else "低"),
+            }
+        )
+    return players
+
+
+def build_recharge_board(period):
+    rank_list = get_rank_data_for_period(period)
+    players = build_player_profiles()
+    trend = []
+    today = datetime.now().date()
+    for offset in range(13, -1, -1):
+        day = today - timedelta(days=offset)
+        base = sum(item.get("total_amount", 0) for item in rank_list) / 14 if rank_list else 0
+        trend.append({"date": day.strftime("%Y-%m-%d"), "amount": round(base * (0.72 + ((14 - offset) % 5) * 0.09), 2)})
+    server_map = {}
+    channel_map = {}
+    for player in players:
+        server_map[player["server_name"]] = server_map.get(player["server_name"], 0) + player["total_recharge"]
+        channel_map[player["channel_name"]] = channel_map.get(player["channel_name"], 0) + player["total_recharge"]
+    return {
+        "summary": {
+            "total_recharge": round(sum(item["total_recharge"] for item in players), 2),
+            "high_value_count": len([item for item in players if item["is_high_value"]]),
+            "churn_warning_count": len([item for item in players if item["churn_risk_level"] == "高"]),
+            "player_count": len(players),
+            "updated_at": now_string(),
+        },
+        "trend": trend,
+        "high_value_players": sorted(players, key=lambda item: item["total_recharge"], reverse=True)[:10],
+        "churn_warnings": [item for item in players if item["churn_risk_level"] in {"高", "中"}][:10],
+        "server_distribution": [{"name": key, "amount": round(value, 2)} for key, value in server_map.items()],
+        "channel_distribution": [{"name": key, "amount": round(value, 2)} for key, value in channel_map.items()],
+        "lifecycle": [
+            {"stage": "新增", "count": 86},
+            {"stage": "活跃", "count": 214},
+            {"stage": "沉默", "count": 49},
+            {"stage": "流失", "count": 31},
+            {"stage": "回流", "count": 18},
+        ],
+    }
+
+
+def build_channel_roi(period):
+    rank_list = get_rank_data_for_period(period)
+    channels = {}
+    for item in rank_list:
+        channel = item.get("channel_name") or "未配置渠道"
+        bucket = channels.setdefault(
+            channel,
+            {"channel_name": channel, "channel_cost": 0, "channel_revenue": 0, "new_players": 0, "retention_d7": 0, "arpu": 0, "rows": 0},
+        )
+        bucket["channel_cost"] += item.get("channel_cost", 0)
+        bucket["channel_revenue"] += item.get("channel_revenue", 0)
+        bucket["new_players"] += item.get("new_players", 0)
+        bucket["retention_d7"] += item.get("retention_d7", 0)
+        bucket["arpu"] += item.get("arpu", 0)
+        bucket["rows"] += 1
+    result = []
+    total_revenue = sum(item["channel_revenue"] for item in channels.values())
+    for item in channels.values():
+        rows = max(item.pop("rows"), 1)
+        item["channel_cost"] = round(item["channel_cost"], 2)
+        item["channel_revenue"] = round(item["channel_revenue"], 2)
+        item["channel_roi"] = round(item["channel_revenue"] / max(item["channel_cost"], 1), 2)
+        item["retention_d7"] = round(item["retention_d7"] / rows, 2)
+        item["arpu"] = round(item["arpu"] / rows, 2)
+        item["channel_contribution_rate"] = round(item["channel_revenue"] / max(total_revenue, 1) * 100, 2)
+        item["channel_quality_level"] = "S" if item["channel_roi"] >= 4 else ("A" if item["channel_roi"] >= 3 else "B")
+        result.append(item)
+    return {"summary": {"channel_count": len(result), "total_revenue": round(total_revenue, 2), "updated_at": now_string()}, "channels": result}
+
+
+def build_reward_center(period):
+    records = load_records()
+    finance = get_employee_finance()
+    settlement = sorted(finance.values(), key=lambda item: item.get("net_reward", 0), reverse=True)
+    rules = [
+        {"name": "迟到自动扣款", "condition": "考勤迟到超过 10 分钟", "amount": 20, "enabled": True},
+        {"name": "差评自动扣款", "condition": "玩家服务差评经确认", "amount": 50, "enabled": True},
+        {"name": "高价值首充奖励", "condition": "新玩家首充达到 1000 元", "amount": 100, "enabled": False},
+    ]
+    logs = []
+    for item in records.get("rewards", [])[:8]:
+        logs.append({"type": "奖励", "employee_name": item.get("employee_name"), "amount": item.get("amount"), "occurred_at": item.get("occurred_at"), "summary": item.get("reason")})
+    for item in records.get("penalties", [])[:8]:
+        logs.append({"type": "扣款", "employee_name": item.get("employee_name"), "amount": item.get("amount"), "occurred_at": item.get("occurred_at"), "summary": item.get("behavior")})
+    logs = sorted(logs, key=lambda item: item.get("occurred_at", ""), reverse=True)
+    return {"summary": {"reward_total": sum(i.get("reward_total", 0) for i in settlement), "penalty_total": sum(i.get("penalty_total", 0) for i in settlement), "updated_at": now_string()}, "rules": rules, "logs": logs, "settlement_preview": settlement}
+
+
+def build_reports(period):
+    rank_list = get_rank_data_for_period(period)
+    summary = build_summary(rank_list)
+    return {
+        "templates": [
+            {"name": "每日推广战报", "period": "day", "fields": "流水、新增玩家、首充率、预警"},
+            {"name": "团队周报", "period": "week", "fields": "团队排行、留存、ARPU、扣款率"},
+            {"name": "渠道 ROI 月报", "period": "month", "fields": "成本、流水、ROI、渠道评级"},
+        ],
+        "push_settings": [
+            {"name": "管理层日报", "time": "每天 10:00", "target": "企业微信管理群", "enabled": False},
+            {"name": "渠道周报", "time": "每周一 09:30", "target": "渠道负责人", "enabled": False},
+        ],
+        "preview": {"title": "本期经营摘要", "summary": summary, "top_employees": sorted_rank_data(rank_list, "amount")[:5]},
+    }
 
 
 @app.route("/api/rank/<period>", methods=["GET"])
+@require_employee
 def get_rank(period):
     """
     排行榜接口。
@@ -859,7 +1492,67 @@ def get_rank(period):
         return jsonify({"code": 500, "message": str(error), "data": []}), 500
 
 
+@app.route("/api/analytics/team", methods=["GET"])
+@require_employee
+def get_team_analytics():
+    period = request.args.get("period", "month")
+    sort_key = request.args.get("sort", "amount")
+    rank_list = sorted_rank_data(get_rank_data_for_period(period), sort_key)
+    return jsonify({"code": 200, "data": rank_list, "summary": build_summary(rank_list)})
+
+
+@app.route("/api/analytics/employee/<employee_id>", methods=["GET"])
+@require_employee
+def get_employee_analytics(employee_id):
+    period = request.args.get("period", "month")
+    rank_list = get_rank_data_for_period(period)
+    employee = next((item for item in rank_list if str(item.get("employee_id", "")).lower() == str(employee_id).lower()), None)
+    if not employee:
+        return jsonify({"code": 404, "message": "未找到该员工数据", "data": None}), 404
+    target = build_employee_target_progress(employee_id, employee.get("employee_name"))
+    quality = build_employee_quality(employee_id, employee.get("total_amount", 0))
+    return jsonify(
+        {
+            "code": 200,
+            "data": {
+                **employee,
+                "quality_analysis": quality,
+                "target_progress": target,
+                "rank_upgrade_progress": build_rank_upgrade_progress(employee.get("all_time_amount", 0)),
+                "performance_warnings": build_employee_warnings(employee_id, employee.get("total_amount", 0), target, quality),
+                "trend_7_days": build_employee_trend(employee_id, 7),
+                "trend_30_days": build_employee_trend(employee_id, 30),
+            },
+        }
+    )
+
+
+@app.route("/api/analytics/recharge-board", methods=["GET"])
+@require_employee
+def get_recharge_board_analytics():
+    return jsonify({"code": 200, "data": build_recharge_board(request.args.get("period", "month"))})
+
+
+@app.route("/api/analytics/reward-center", methods=["GET"])
+@require_employee
+def get_reward_center_analytics():
+    return jsonify({"code": 200, "data": build_reward_center(request.args.get("period", "month"))})
+
+
+@app.route("/api/analytics/channel-roi", methods=["GET"])
+@require_employee
+def get_channel_roi_analytics():
+    return jsonify({"code": 200, "data": build_channel_roi(request.args.get("period", "month"))})
+
+
+@app.route("/api/analytics/reports", methods=["GET"])
+@require_employee
+def get_reports_analytics():
+    return jsonify({"code": 200, "data": build_reports(request.args.get("period", "month"))})
+
+
 @app.route("/api/employee/<employee_id>/<period>", methods=["GET"])
+@require_employee
 def get_employee_rank(employee_id, period):
     """
     员工个人业绩接口。
@@ -879,6 +1572,7 @@ def get_employee_rank(employee_id, period):
         for employee in rank_list:
             if str(employee["employee_id"]).lower() == str(employee_id).lower():
                 finance = get_employee_finance(employee_id)
+                all_time_amount = employee.get("all_time_amount", employee.get("total_amount", 0))
                 employee.update(
                     {
                         "reward_total": finance["reward_total"],
@@ -886,6 +1580,21 @@ def get_employee_rank(employee_id, period):
                         "net_reward": finance["net_reward"],
                         "rewards": finance["rewards"],
                         "penalties": finance["penalties"],
+                        "player_top_recharges": build_employee_player_recharge_rank(employee_id, 10),
+                        "trend_7_days": build_employee_trend(employee_id, 7),
+                        "trend_30_days": build_employee_trend(employee_id, 30),
+                        "rank_milestones": build_employee_rank_milestones(employee_id, all_time_amount),
+                        "target_progress": build_employee_target_progress(employee_id, employee["employee_name"]),
+                        "today_player_stats": build_employee_today_player_stats(employee_id),
+                        "quality_analysis": build_employee_quality(employee_id, employee.get("total_amount", 0)),
+                        "rank_upgrade_progress": build_rank_upgrade_progress(all_time_amount),
+                        "performance_warnings": build_employee_warnings(
+                            employee_id,
+                            employee.get("total_amount", 0),
+                            build_employee_target_progress(employee_id, employee["employee_name"]),
+                            build_employee_quality(employee_id, employee.get("total_amount", 0)),
+                        ),
+                        "updated_at": now_string(),
                     }
                 )
                 return jsonify({"code": 200, "data": employee})
@@ -896,6 +1605,7 @@ def get_employee_rank(employee_id, period):
 
 
 @app.route("/api/employee/<employee_id>/finance", methods=["GET"])
+@require_employee
 def get_employee_finance_api(employee_id):
     """查询员工奖励、乐捐和净奖励明细。"""
     return jsonify({"code": 200, "data": get_employee_finance(employee_id)})
@@ -923,6 +1633,39 @@ def login_admin():
             },
         }
     )
+
+
+@app.route("/api/employee-auth/login", methods=["POST"])
+def login_employee():
+    """员工展示端登录。"""
+    payload = request.get_json(silent=True) or {}
+    username = str(payload.get("username", "")).strip()
+    password = str(payload.get("password", ""))
+    user = get_employee_user(username)
+
+    if not user or not check_password_hash(user.get("password_hash", ""), password):
+        return jsonify({"code": 401, "message": "员工账号或密码不正确", "data": None}), 401
+
+    session["employee_id"] = user["employee_id"]
+    session["employee_name"] = user.get("employee_name") or user["employee_id"]
+    return jsonify({"code": 200, "data": current_employee_user()})
+
+
+@app.route("/api/employee-auth/logout", methods=["POST"])
+def logout_employee():
+    """员工展示端退出登录。"""
+    session.pop("employee_id", None)
+    session.pop("employee_name", None)
+    return jsonify({"code": 200, "data": True})
+
+
+@app.route("/api/employee-auth/me", methods=["GET"])
+def get_current_employee():
+    """查询当前员工登录状态。"""
+    user = current_employee_user()
+    if not user:
+        return jsonify({"code": 401, "message": "未登录员工账号", "data": None}), 401
+    return jsonify({"code": 200, "data": user})
 
 
 @app.route("/api/auth/logout", methods=["POST"])
@@ -962,7 +1705,64 @@ def get_admin_records():
     )
 
 
+@app.route("/api/admin/employees", methods=["GET"])
+@require_admin
+def get_admin_employees_api():
+    """新增功能：管理端员工自动补全列表，支持按员工姓名或员工 ID 快速选择。"""
+    name_map = get_employee_name_map()
+    employees = [
+        {"employee_id": employee_id, "employee_name": employee_name}
+        for employee_id, employee_name in sorted(name_map.items())
+    ]
+    return jsonify({"code": 200, "data": employees, "summary": {"updated_at": now_string()}})
+
+
+@app.route("/api/admin/employee-targets", methods=["GET"])
+@require_admin
+def get_employee_targets_api():
+    """新增功能：管理端读取员工月度流水目标。"""
+    targets = load_employee_targets()
+    name_map = get_employee_name_map()
+    rows = []
+    for employee_id, employee_name in sorted(name_map.items()):
+        target = targets.get(employee_id, {})
+        rows.append(
+            {
+                "employee_id": employee_id,
+                "employee_name": target.get("employee_name") or employee_name,
+                "monthly_target": float(decimal_amount(target.get("monthly_target", DEFAULT_MONTHLY_TARGET))),
+                "updated_at": target.get("updated_at", ""),
+            }
+        )
+    return jsonify({"code": 200, "data": rows, "summary": {"updated_at": now_string()}})
+
+
+@app.route("/api/admin/employee-targets/<employee_id>", methods=["PUT"])
+@require_admin
+def update_employee_target_api(employee_id):
+    """新增功能：管理端保存单个员工月度流水目标。"""
+    payload = request.get_json(silent=True) or {}
+    try:
+        monthly_target = parse_amount(payload.get("monthly_target"))
+    except ValueError as error:
+        return jsonify({"code": 400, "message": str(error), "data": None}), 400
+
+    employee_id = str(employee_id or "").strip()
+    name_map = get_employee_name_map()
+    employee_name = payload.get("employee_name") or name_map.get(employee_id, employee_id)
+    targets = load_employee_targets()
+    targets[employee_id] = {
+        "employee_id": employee_id,
+        "employee_name": employee_name,
+        "monthly_target": monthly_target,
+        "updated_at": now_string(),
+    }
+    save_employee_targets(targets)
+    return jsonify({"code": 200, "data": targets[employee_id]})
+
+
 @app.route("/api/player-recharges/rank", methods=["GET"])
+@require_employee
 def get_player_recharge_rank():
     """玩家历史总充值排行榜。"""
     rank_list = build_player_recharge_rank()
